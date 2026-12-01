@@ -366,6 +366,35 @@ async function appendLessons(topic) {
   topic.stats = { ...topic.stats, parts: topic.parts.length, sections: topic.parts.reduce((n, p) => n + p.sections.length, 0) };
 }
 
+/** content/simple/<slug>.mjs: a short plain-words card, the code, and interview Q&A per problem; the long walkthrough is folded away. */
+async function applySimple(topic) {
+  const file = path.join(ROOT, 'content', 'simple', `${topic.slug}.mjs`);
+  if (!fs.existsSync(file)) return;
+  const { simple } = await import(pathToFileURL(file).href);
+  const esc2 = (x) => esc(x).replace(/`([^`]+)`/g, '<code>$1</code>').replace(/\*(\w+)\*/g, '<em>$1</em>');
+  const used = new Set();
+  for (const part of topic.parts) for (const sec of part.sections) {
+    const num = /^(\d+)\.\s/.exec(sec.title);
+    const key = num ? num[1] : sec.title;
+    const x = simple[key];
+    // imported JavaScript parts have their own numbering, so only the problem parts are matched
+    if (!x || used.has(key) || /^javascript-and-node/.test(part.id)) continue;
+    used.add(key);
+    const $ = cheerio.load(sec.html, null, false);
+    const code = $.root().children('.code-tabs, pre.code-block:not([data-lang="text"])').toArray().map((el) => $.html(el));
+    $.root().children('.code-tabs, pre.code-block:not([data-lang="text"])').remove();
+    const rest = $.html().trim();
+    sec.html = `<div class="simple-box"><h4>🙂 In simple words</h4><p>${esc2(x.words)}</p><ol>${x.steps.map((t) => `<li>${esc2(t)}</li>`).join('')}</ol>`
+      + `<div class="simple-cost"><span>⏱ Time ${esc2(x.time)}</span><span>💾 Space ${esc2(x.space)}</span></div></div>`
+      + (code.length ? `<h4 class="simple-h">💻 Code</h4>${code.join('')}` : '')
+      + `<h4 class="simple-h">🎯 Interview Q&amp;A</h4>${x.qa.map(([q, a]) => `<details class="simple-qa"><summary>${esc2(q)}</summary><p>${esc2(a)}</p></details>`).join('')}`
+      + (rest ? `<details class="simple-more"><summary>📖 Detailed walkthrough (picture, dry run, notes)</summary>${rest}</details>` : '');
+    sec.summary = x.words;
+  }
+  const missed = Object.keys(simple).filter((k) => !used.has(k));
+  if (missed.length) console.warn(`  simple view: no section for ${missed.join(', ')}`);
+}
+
 /** content/extra/<slug>.md: more interview questions for any topic, appended as extra parts (also feed search and the quiz). */
 function appendExtra(topic) {
   const file = path.join(ROOT, 'content', 'extra', `${topic.slug}.md`);
@@ -670,6 +699,7 @@ async function main() {
       topic.stats = { ...topic.stats, parts: topic.parts.length, sections: topic.parts.reduce((n, p) => n + p.sections.length, 0), questions: topic.parts.reduce((n, p) => n + p.sections.filter((x) => x.isQuestion).length, 0), cards: topic.cards.length };
     }
     await appendLessons(topic);
+    await applySimple(topic);
     appendExtra(topic);
     built[topic.slug] = topic;
     if (/\.html?$/i.test(base)) {
