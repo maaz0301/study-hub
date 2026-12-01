@@ -413,3 +413,4 @@ RULES['react-node'].push(
 RULES.postgres.push([/^6\. Aggregates/, 'sql-select-parts'], [/^7\. GROUP BY/, 'sql-order'], [/^8\. INNER JOIN/, 'joins'], [/^13\. Indexes/, 'btree']);
 RULES.mongodb.push([/^1\. What is MongoDB/, 'doc-vs-table'], [/^2\. Filter/, 'mongo-query-flow'], [/^11\. Aggregation/, 'mongo-agg'], [/^14\. Schema design/, 'embed-vs-ref']);
 RULES['ai-fastapi-flask'].push([/^1\. Install FastAPI/, 'fastapi-flow'], [/^5\. async def/, 'async-fastapi'], [/^8\. Authentication/, 'jwt']);
+RULES.oop = [[/^OOP in one minute/, 'oop'], [/^1. Class and object/, 'stack-heap']];

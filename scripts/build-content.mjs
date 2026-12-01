@@ -363,6 +363,20 @@ async function appendLessons(topic) {
   // after any lesson parts the topic already has, otherwise right after the first part
   const lastLesson = topic.parts.reduce((k, p, i) => (p.sections.some((s) => s.lesson) ? i : k), 0);
   topic.parts.splice(lastLesson + 1, 0, ...parts);
+  // these sections arrive after the main diagram pass, so apply the topic's diagram rules to them here
+  const visuals = topic.extras.visuals || [];
+  const seen = new Set(visuals.map((v) => v.name));
+  for (const p of parts) for (const s of p.sections) {
+    const figs = [];
+    for (const [re, name] of RULES[topic.slug] || []) {
+      const svg = re.test(s.title) && !figs.some((x) => x.name === name) && renderDiagram(name);
+      if (!svg) continue;
+      figs.push({ name, svg });
+      if (!seen.has(name)) { seen.add(name); visuals.push({ name, part: p.id, partTitle: p.title, section: s.id, sectionTitle: s.title, svg }); }
+    }
+    if (figs.length) { s.html = figs.map((x) => x.svg).join('') + s.html; s.hasVisual = true; }
+  }
+  if (visuals.length) topic.extras.visuals = visuals;
   topic.stats = { ...topic.stats, parts: topic.parts.length, sections: topic.parts.reduce((n, p) => n + p.sections.length, 0) };
 }
 

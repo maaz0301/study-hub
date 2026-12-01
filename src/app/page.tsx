@@ -19,6 +19,7 @@ const FLOATERS = [['🧠', 56, 2, 0], ['📨', 93, 3, 1.2], ['🐘', 97, 50, 2.1
 
 const WHY: Record<string, string> = {
   csharp: 'Learn the language: types, loops, classes, collections.',
+  oop: 'Classes, the four pillars, interfaces and SOLID.',
   leetcode: 'Practice coding problems in C# and JavaScript.',
   'leetcode-js': 'Coding problems, all in JavaScript.',
   'react-node': 'Full-stack JS: HTTP, React, Node, Express.',
@@ -39,7 +40,7 @@ const WHY: Record<string, string> = {
 
 type StageDef = { stage: string; note: string; slugs: string[] };
 const FULL_STACK: StageDef[] = [
-  { stage: 'Language and coding', note: 'Learn to write code and solve problems.', slugs: ['csharp', 'leetcode', 'leetcode-js'] },
+  { stage: 'Language and coding', note: 'Learn to write code and solve problems.', slugs: ['csharp', 'oop', 'leetcode', 'leetcode-js'] },
   { stage: 'Build web apps and APIs', note: 'Turn code into real applications.', slugs: ['react-node', 'dotnet'] },
   { stage: 'Store your data', note: 'Apps need a database.', slugs: ['postgres', 'mongodb', 'redis'] },
   { stage: 'Connect systems with messages', note: 'Services talk through events.', slugs: ['messaging', 'kafka', 'mqtt'] },

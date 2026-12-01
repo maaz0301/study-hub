@@ -1,0 +1,8 @@
+[
+ {"q":"A class is to an object as a ... is to a house.","options":["Brick","Blueprint","Door","Street"],"answer":1,"explain":"A class is the plan; objects are built from it."},
+ {"q":"Making a field private and changing it only through methods is called...","options":["Inheritance","Encapsulation","Overloading","Recursion"],"answer":1,"explain":"Encapsulation protects data."},
+ {"q":"Dog.Speak() replacing Animal.Speak() is...","options":["Overloading","Overriding","Encapsulation","Casting"],"answer":1,"explain":"Overriding gives runtime polymorphism."},
+ {"q":"How many classes can a C# class inherit from directly?","options":["One","Two","Any number","None"],"answer":0,"explain":"Single class inheritance; many interfaces."},
+ {"q":"Which is a 'has a' relationship?","options":["Dog and Animal","Car and Engine","Circle and Shape","Manager and Employee"],"answer":1,"explain":"A car has an engine: use composition."},
+ {"q":"What does the S in SOLID stand for?","options":["Static","Single Responsibility","Sealed","Substitution only"],"answer":1,"explain":"One class, one reason to change."}
+]

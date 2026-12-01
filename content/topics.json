@@ -86,6 +86,10 @@
     "order": 46,
     "about": "The big picture of messaging: queues, pub/sub and logs, which of Redis, MQTT or Kafka to pick, the delivery guarantees (at-most, at-least, exactly once) and the patterns every interview asks about (outbox, idempotent consumers, dead-letter queues, ordering), plus a capstone pipeline from sensors to Kafka."
   },
+  "oop.md": {
+    "order": 34,
+    "about": "Object-oriented programming in plain words: classes and objects, the four pillars (encapsulation, abstraction, inheritance, polymorphism), interfaces, composition and SOLID. Every idea has a C# example, a JavaScript version you can run, and interview questions."
+  },
   "redis.md": {
     "order": 42,
     "about": "Redis is a very fast in-memory data store that also does messaging. Pub/Sub broadcasts live messages (nothing is kept), lists make a simple job queue, and Streams give you a durable log with consumer groups and acknowledgements. Follow the numbered tutorial in Node.js, run the commands in the browser console, then use the reference and quiz."
