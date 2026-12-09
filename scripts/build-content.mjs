@@ -656,6 +656,237 @@ function copyPglite() {
   }
 }
 
+// ---------- registry: one list of topics (content/registry.json) ----------
+const REGISTRY = loadRegistry();
+
+function loadRegistry() {
+  const reg = JSON.parse(fs.readFileSync(path.join(ROOT, 'content', 'registry.json'), 'utf8').replace(/^﻿/, ''));
+  const groups = new Set(reg.groups.map((g) => g.id));
+  const ids = new Set();
+  const errs = [];
+  for (const t of reg.topics) {
+    const where = `registry topic "${t.id}"`;
+    if (!/^[a-z0-9-]+$/.test(t.id || '')) errs.push(`${where}: id must be lowercase letters, digits and dashes`);
+    if (ids.has(t.id)) errs.push(`${where}: duplicate id`);
+    ids.add(t.id);
+    for (const k of ['title', 'subtitle', 'emoji', 'accent', 'updatedAt']) if (typeof t[k] !== 'string' || !t[k]) errs.push(`${where}: missing ${k}`);
+    if (!groups.has(t.group)) errs.push(`${where}: unknown group "${t.group}"`);
+    if (!['beginner', 'intermediate', 'advanced'].includes(t.level)) errs.push(`${where}: level must be beginner, intermediate or advanced`);
+    if (!['live', 'new', 'draft'].includes(t.status)) errs.push(`${where}: status must be live, new or draft`);
+    if (!(t.estimatedHours > 0)) errs.push(`${where}: estimatedHours must be a positive number`);
+    if (!Array.isArray(t.tags) || !Array.isArray(t.prerequisites)) errs.push(`${where}: tags and prerequisites must be lists`);
+    if (!Array.isArray(t.sources) || !t.sources.length) errs.push(`${where}: needs at least one source file`);
+  }
+  for (const t of reg.topics) for (const p of t.prerequisites || []) if (!ids.has(p)) errs.push(`registry topic "${t.id}": unknown prerequisite "${p}"`);
+  for (const t of reg.topics) for (const a of t.aliases || []) if (ids.has(a)) errs.push(`registry topic "${t.id}": alias "${a}" is also a topic id`);
+  if (errs.length) { console.error('✗ content/registry.json\n  ' + errs.join('\n  ')); process.exit(1); }
+  return reg;
+}
+
+/** Build one registry topic from its source topics (one per file), in order. */
+function assemble(entry, rawByFile, groupTitle) {
+  const parts = [], cards = [], visuals = [], quiz = [], seenQuiz = new Set();
+  const extras = {};
+  const lessonMap = [];   // [oldSlug, oldN] for each lesson in the new order
+  let original = null;
+  for (const src of entry.sources) {
+    const raw = rawByFile[src.file];
+    if (!raw) { console.error(`✗ registry topic "${entry.id}": source ${src.file} was not built`); process.exit(1); }
+    const pre = src.idPrefix || '', tpre = src.titlePrefix || '';
+    const only = src.only && new RegExp(src.only), skip = src.skip && new RegExp(src.skip);
+    const pick = raw.parts.filter((p) => (!only || only.test(p.id)) && (!skip || !skip.test(p.id)));
+    const titles = new Map(pick.map((p) => [p.title, tpre + p.title]));
+    const rawLessons = raw.parts.flatMap((p) => p.sections.filter((s) => s.lesson).map((s) => p));
+    for (const p of pick) {
+      parts.push({ ...p, id: pre + p.id, title: tpre + p.title });
+      p.sections.forEach((s) => { if (s.lesson) lessonMap.push([raw.slug, rawLessons.indexOf(p) + p.sections.filter((x) => x.lesson).indexOf(s) + 1]); });
+    }
+    const hasLessons = pick.some((p) => p.sections.some((s) => s.lesson));
+    for (const c of raw.cards) {
+      if (titles.has(c.part)) cards.push({ ...c, id: pre + c.id, part: titles.get(c.part) });
+      else if (c.part === 'Lessons' && hasLessons) cards.push({ ...c, id: pre + c.id });
+    }
+    for (const v of raw.extras.visuals || []) {
+      if (pick.some((p) => p.id === v.part)) visuals.push({ ...v, part: pre + v.part, partTitle: tpre + v.partTitle });
+    }
+    if (raw.extras.quiz && !seenQuiz.has(src.file)) { seenQuiz.add(src.file); quiz.push(...raw.extras.quiz); }
+    for (const [k, v] of Object.entries(raw.extras)) if (!['visuals', 'quiz'].includes(k) && !(k in extras)) extras[k] = v;
+    original ??= raw.original;
+  }
+  if (visuals.length) extras.visuals = visuals;
+  if (quiz.length) extras.quiz = quiz;
+  const first = rawByFile[entry.sources[0].file];
+  const topic = {
+    slug: entry.id, title: entry.title, subtitle: entry.subtitle, emoji: entry.emoji, accent: entry.accent,
+    category: groupTitle, group: entry.group, level: entry.level, estimatedHours: entry.estimatedHours,
+    tags: entry.tags, prerequisites: entry.prerequisites, status: entry.status, updatedAt: entry.updatedAt,
+    order: entry.order, source: [...new Set(entry.sources.map((s) => s.file))].join(', '), original, layout: first.layout,
+    ...(entry.about ? { about: entry.about } : {}),
+    parts, cards, extras,
+    stats: {
+      parts: parts.length,
+      sections: parts.reduce((n, p) => n + p.sections.length, 0),
+      questions: parts.reduce((n, p) => n + p.sections.filter((x) => x.isQuestion).length, 0),
+      cards: cards.length,
+    },
+  };
+  return { topic, lessonMap };
+}
+
+// ---------- lesson template: content/lesson-pages/<topic>/*.md ----------
+// One Markdown file per lesson, with front matter and these "## " blocks. They always render in this order.
+const LESSON_DIR = path.join(ROOT, 'content', 'lesson-pages');
+const LESSON_BLOCKS = [
+  { kind: 'plain', label: 'Plain English', re: /^(plain english|what it asks)$/i, required: true },
+  { kind: 'key', label: 'Key idea', re: /^(key idea|idea)$/i, required: true },
+  { kind: 'diagram', label: 'Diagram', re: /^(diagram|picture)$/i },
+  { kind: 'example', label: 'Worked example', re: /^(dry run|worked example|example|worked example \/ dry run)$/i, required: true },
+  { kind: 'code', label: 'Code', re: /^code$/i, required: true },
+  { kind: 'complexity', label: 'Complexity and trade-offs', re: /^(complexity|trade-?offs|complexity (and|\/) trade-?offs)$/i, required: true },
+  { kind: 'mistakes', label: 'Common mistakes', re: /^(mistakes|common mistakes)$/i, required: true },
+  { kind: 'check', label: 'Self-check', re: /^self-?check$/i, required: true },
+];
+
+/** A small YAML subset for front matter: key: value, [a, b], "quoted", numbers. */
+function parseFront(text) {
+  const out = {};
+  for (const line of text.split('\n')) {
+    const m = /^([A-Za-z][\w-]*):\s*(.*)$/.exec(line);
+    if (!m) continue;
+    let v = m[2].trim();
+    if (/^\[.*\]$/.test(v)) v = v.slice(1, -1).split(',').map((x) => x.trim().replace(/^["']|["']$/g, '')).filter(Boolean);
+    else if (/^-?\d+(\.\d+)?$/.test(v)) v = Number(v);
+    else v = v.replace(/^"(.*)"$/, '$1').replace(/^'(.*)'$/, '$1').replace(/\\"/g, '"');
+    out[m[1]] = v;
+  }
+  return out;
+}
+
+function readLessonPages() {
+  if (!fs.existsSync(LESSON_DIR)) return [];
+  const files = [];
+  const walk = (d) => { for (const f of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, f.name); if (f.isDirectory()) walk(p); else if (f.name.endsWith('.md')) files.push(p); } };
+  walk(LESSON_DIR);
+  const errs = [];
+  const pages = [];
+  for (const file of files.sort()) {
+    const rel = path.relative(ROOT, file).replace(/\\/g, '/');
+    const src = fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');
+    const fm = /^---\n([\s\S]*?)\n---\n/.exec(src);
+    if (!fm) { errs.push(`${rel}: start the file with front matter between two --- lines`); continue; }
+    const front = parseFront(fm[1]);
+    for (const k of ['id', 'topic', 'part', 'title']) if (!front[k]) errs.push(`${rel}: front matter needs "${k}"`);
+    if (front.level && !['beginner', 'intermediate', 'advanced'].includes(front.level)) errs.push(`${rel}: level must be beginner, intermediate or advanced`);
+    const chunks = src.slice(fm[0].length).split(/^## +(.+)$/m);
+    const blocks = {};
+    for (let i = 1; i < chunks.length; i += 2) {
+      const head = chunks[i].trim();
+      const def = LESSON_BLOCKS.find((b) => b.re.test(head));
+      if (!def) { errs.push(`${rel}: unknown block "## ${head}" (use: ${LESSON_BLOCKS.map((b) => b.label).join(', ')})`); continue; }
+      if (blocks[def.kind]) errs.push(`${rel}: "## ${head}" appears twice`);
+      blocks[def.kind] = chunks[i + 1].trim();
+    }
+    const missing = LESSON_BLOCKS.filter((b) => b.required && !blocks[b.kind]);
+    if (missing.length) errs.push(`${rel}: missing ${missing.map((b) => `"## ${b.label}"`).join(', ')}`);
+    if (/\bTODO\b/.test(src)) console.warn(`  ${rel}: still has TODO lines`);
+    pages.push({ rel, front, blocks });
+  }
+  const ids = new Map();
+  for (const p of pages) { if (ids.has(p.front.id)) errs.push(`${p.rel}: id "${p.front.id}" is also used by ${ids.get(p.front.id)}`); ids.set(p.front.id, p.rel); }
+  if (errs.length) { console.error('✗ lesson pages\n  ' + errs.join('\n  ')); process.exit(1); }
+  return pages;
+}
+
+function lessonBlockHtml(kind, md, ctx) {
+  marked.use({ gfm: true });
+  if (kind === 'check') {
+    const m = /^Q:\s*([\s\S]*?)\n+A:\s*([\s\S]*)$/m.exec(md);
+    if (!m) { console.error(`✗ ${ctx.rel}: write the self-check as "Q: ..." then "A: ..."`); process.exit(1); }
+    return `<p class="lt-q">${marked.parseInline(m[1].trim())}</p><details class="lt-answer"><summary>Show answer</summary>${marked.parse(m[2].trim())}</details>`;
+  }
+  let html = polish(marked.parse(md), {});
+  if (kind === 'code') {
+    // two or more snippets become language tabs that follow the site-wide language choice
+    const pres = html.match(/<pre class="code-block"[\s\S]*?<\/pre>/g) || [];
+    if (pres.length > 1) html = html.replace(/<pre class="code-block"[\s\S]*?<\/pre>/g, '').trim() + `<div class="code-tabs">${pres.join('')}</div>`;
+  }
+  return html;
+}
+
+/** Put each lesson page in its topic: it replaces the old section with the same number or title, or is added to the part. */
+function applyLessonPages(topics) {
+  const pages = readLessonPages();
+  if (!pages.length) return;
+  const bySlug = Object.fromEntries(topics.map((t) => [t.slug, t]));
+  const where = new Map();   // lesson id -> { href, title }
+  const placed = [];
+  for (const pg of pages) {
+    const f = pg.front;
+    const topic = bySlug[f.topic];
+    if (!topic) { console.error(`✗ ${pg.rel}: no topic "${f.topic}"`); process.exit(1); }
+    let part = topic.parts.find((p) => p.id === f.part);
+    if (!part) {
+      part = { id: f.part, title: f.partTitle || f.part.replace(/-/g, ' ').replace(/^\w/, (c) => c.toUpperCase()), sections: [] };
+      topic.parts.push(part);
+    }
+    const num = (/^Q?(\d+)\./.exec(f.title) || [])[1];
+    const plainTitle = f.title.replace(/^Q(?=\d+\.)/, '');
+    const old = part.sections.find((s) => (num && s.title.startsWith(`${num}.`)) || cleanQ(s.title) === cleanQ(plainTitle));
+    const blocks = [];
+    for (const def of LESSON_BLOCKS) {
+      let html = pg.blocks[def.kind] ? lessonBlockHtml(def.kind, pg.blocks[def.kind], pg) : '';
+      if (def.kind === 'diagram') {
+        // animated diagrams for this title (scripts/diagrams.mjs) go first, then the author's picture
+        const names = [...new Set((RULES[topic.slug] || []).filter(([re]) => re.test(plainTitle)).map(([, n]) => n))];
+        html = names.map((n) => renderDiagram(n)).filter(Boolean).join('') + html;
+      }
+      if (html) blocks.push({ kind: def.kind, label: def.label, html });
+    }
+    const summary = summaryOf(blocks[0].html, 300);
+    const sec = {
+      id: old?.id || slugify(plainTitle),
+      title: plainTitle,
+      group: old?.group ?? null,
+      isQuestion: old ? old.isQuestion : true,
+      summary,
+      hasVisual: blocks.some((b) => b.kind === 'diagram' && b.html.includes('<svg')),
+      html: blocks.map((b) => `<h3>${b.label}</h3>${b.html}`).join(''),
+      template: {
+        id: f.id, level: f.level || null, pattern: f.pattern || null, minutes: f.estimatedMinutes || null,
+        languages: f.languages || [], tags: f.tags || [], updatedAt: f.updatedAt || null, prerequisites: [],
+        blocks,
+      },
+    };
+    if (old) part.sections[part.sections.indexOf(old)] = sec; else part.sections.push(sec);
+    const card = topic.cards.find((c) => c.id === `${part.id}/${sec.id}`);
+    if (card) card.a = summary;
+    else if (sec.isQuestion) topic.cards.push({ id: `${part.id}/${sec.id}`, q: cleanQ(sec.title), a: summary, part: part.title });
+    where.set(f.id, { href: `/topics/${topic.slug}/${part.id}#${sec.id}`, title: sec.title });
+    placed.push({ pg, sec, topic });
+  }
+  // prerequisites: a lesson id, a topic id, or topic/part
+  for (const { pg, sec } of placed) {
+    sec.template.prerequisites = (pg.front.prerequisites || []).map((ref) => {
+      if (where.has(ref)) return where.get(ref);
+      if (bySlug[ref]) return { href: `/topics/${ref}`, title: bySlug[ref].title };
+      const [t, p] = ref.split('/');
+      const part = bySlug[t]?.parts.find((x) => x.id === p);
+      if (part) return { href: `/topics/${t}/${p}`, title: part.title };
+      console.warn(`  ${pg.rel}: prerequisite "${ref}" not found, shown as text`);
+      return { href: null, title: ref };
+    });
+  }
+  for (const t of new Set(placed.map((x) => x.topic))) {
+    t.stats = {
+      parts: t.parts.length,
+      sections: t.parts.reduce((n, p) => n + p.sections.length, 0),
+      questions: t.parts.reduce((n, p) => n + p.sections.filter((x) => x.isQuestion).length, 0),
+      cards: t.cards.length,
+    };
+  }
+  console.log(`✓ ${placed.length} lesson page(s) from content/lesson-pages`);
+}
+
 // ---------- main ----------
 async function main() {
   fs.mkdirSync(path.join(OUT, 'topics'), { recursive: true });
@@ -666,9 +897,9 @@ async function main() {
     ...(fs.existsSync(AUTH) ? fs.readdirSync(AUTH).filter((f) => f.endsWith('.md')).map((f) => path.join(AUTH, f)) : []),
   ].filter((f) => /\.(docx|html?|md)$/i.test(f));
 
-  const index = [];
-  const search = [];
-  const built = {};
+  // 1. turn every source file into a topic of its own
+  const built = {};       // by source slug (importParts uses this)
+  const rawByFile = {};
   let pi = 0;
   for (const file of files) {
     const base = path.basename(file);
@@ -676,12 +907,12 @@ async function main() {
     const stem = base.replace(/\.\w+$/, '');
     const meta = {
       slug: cfg.slug || slugify(stem),
-      title: cfg.title || stem.replace(/[-_]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()),
-      subtitle: cfg.subtitle || '',
-      emoji: cfg.emoji || '📘',
-      accent: cfg.accent || PALETTE[pi++ % PALETTE.length],
-      category: cfg.category || 'My notes',
-      order: cfg.order ?? 100,
+      title: stem.replace(/[-_]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase()),
+      subtitle: '',
+      emoji: '📘',
+      accent: PALETTE[pi++ % PALETTE.length],
+      category: 'Your notes',
+      order: 1000,
       source: base,
       original: null,
       layout: 'qa',
@@ -700,8 +931,6 @@ async function main() {
       console.error(`✗ ${base}: ${e.stack}`);
       continue;
     }
-    if (cfg.order != null) topic.order = cfg.order;
-    if (cfg.about) topic.about = cfg.about;
     if (cfg.importParts && built[cfg.importParts.from]) {
       const src = built[cfg.importParts.from];
       const re = new RegExp(cfg.importParts.match, 'i');
@@ -715,12 +944,52 @@ async function main() {
     await appendLessons(topic);
     await applySimple(topic);
     appendExtra(topic);
+    delete topic.langHint;
     built[topic.slug] = topic;
+    rawByFile[base] = topic;
     if (/\.html?$/i.test(base)) {
       fs.copyFileSync(file, path.join(PUB, 'originals', base));
       topic.original = `/originals/${base}`;
     }
-    delete topic.langHint;
+    console.log(`✓ ${base.padEnd(34)} → ${topic.slug.padEnd(18)} ${String(topic.stats.sections).padStart(4)} sections, ${String(topic.stats.cards).padStart(4)} cards (${Date.now() - t0} ms)`);
+  }
+
+  // 2. assemble the registry topics; files the registry does not mention become "Your notes" drafts
+  const groupTitle = Object.fromEntries(REGISTRY.groups.map((g) => [g.id, g.title]));
+  const used = new Set(REGISTRY.topics.flatMap((t) => t.sources.map((s) => s.file)));
+  const final = [];
+  const progressMap = {};   // old "slug:n" lesson keys -> new keys
+  const redirects = [];
+  for (const entry of REGISTRY.topics) {
+    const { topic, lessonMap } = assemble(entry, rawByFile, groupTitle[entry.group]);
+    final.push(topic);
+    lessonMap.forEach(([oldSlug, oldN], i) => { if (oldSlug !== entry.id || oldN !== i + 1) progressMap[`${oldSlug}:${oldN}`] = `${entry.id}:${i + 1}`; });
+    // old slugs redirect (301) to the merged topic: the topic, its tabs, its parts and its lessons
+    for (const alias of entry.aliases || []) {
+      const to = `/topics/${entry.id}`;
+      redirects.push({ source: `/topics/${alias}`, destination: to });
+      for (const tab of ['interview', 'visuals', 'quiz', 'lab', 'original', 'tutorial']) redirects.push({ source: `/topics/${alias}/${tab}`, destination: `${to}/${tab}` });
+      lessonMap.forEach(([oldSlug, oldN], i) => { if (oldSlug === alias) redirects.push({ source: `/topics/${alias}/tutorial/${oldN}`, destination: `${to}/tutorial/${i + 1}` }); });
+      for (const src of entry.sources) {
+        const raw = rawByFile[src.file];
+        if (raw.slug !== alias) continue;
+        for (const p of raw.parts) redirects.push({ source: `/topics/${alias}/${p.id}`, destination: `${to}/${(src.idPrefix || '') + p.id}` });
+      }
+    }
+  }
+  for (const [base, raw] of Object.entries(rawByFile)) {
+    if (used.has(base)) continue;
+    if (final.some((t) => t.slug === raw.slug)) { console.warn(`  ${base}: slug "${raw.slug}" is taken by a registry topic, skipped`); continue; }
+    console.warn(`  ${base}: not in content/registry.json, shown under "Your notes" (add it to the registry to set group, level and order)`);
+    final.push({ ...raw, category: 'Your notes', group: 'notes', level: 'beginner', estimatedHours: Math.max(1, Math.round(raw.stats.sections * 5 / 60)), tags: [], prerequisites: [], status: 'draft', updatedAt: new Date().toISOString().slice(0, 10), order: 1000 });
+  }
+
+  applyLessonPages(final);
+
+  // 3. write topics, index and search
+  const index = [];
+  const search = [];
+  for (const topic of final) {
     fs.writeFileSync(path.join(OUT, 'topics', `${topic.slug}.json`), JSON.stringify(topic));
     const { parts, cards, extras, ...rest } = topic;
     index.push({ ...rest, partList: parts.map((p) => ({ id: p.id, title: p.title, lesson: p.sections.some((x) => x.lesson), questions: p.sections.filter((x) => x.isQuestion).length, count: p.sections.length, blurb: p.blurb || p.sections.slice(0, 3).map((s) => cleanQ(s.title)).join(' · ') })), hasQuiz: !!extras.quiz, visualCount: (extras.visuals || []).length, lessonCount: parts.reduce((n, p) => n + p.sections.filter((s) => s.lesson).length, 0) });
@@ -729,12 +998,13 @@ async function main() {
       const words = [...new Set(textOf(s.html).toLowerCase().match(/[a-z0-9#+.$_-]{3,}/g) || [])].join(' ').slice(0, 2500);
       search.push([topic.slug, p.id, s.id, cleanQ(s.title), clip(s.summary || '', 140), p.title, words]);
     }
-    console.log(`✓ ${base.padEnd(34)} → ${topic.slug.padEnd(18)} ${String(topic.stats.sections).padStart(4)} sections, ${String(topic.stats.cards).padStart(4)} cards (${Date.now() - t0} ms)`);
   }
   copyPglite();
   index.sort((a, b) => a.order - b.order || a.title.localeCompare(b.title));
   fs.writeFileSync(path.join(OUT, 'index.json'), JSON.stringify(index, null, 1));
+  fs.writeFileSync(path.join(OUT, 'redirects.json'), JSON.stringify(redirects, null, 1));
+  fs.writeFileSync(path.join(OUT, 'progress-migrations.json'), JSON.stringify(progressMap, null, 1));
   fs.writeFileSync(path.join(PUB, 'search-index.json'), JSON.stringify(search));
-  console.log(`Done: ${index.length} topics, ${search.length} searchable sections.`);
+  console.log(`Done: ${index.length} topics, ${search.length} searchable sections, ${redirects.length} redirects.`);
 }
 main();

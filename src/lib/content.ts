@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { cache } from 'react';
 import type { Topic, TopicSummary } from './types';
+import { GROUPS, type GroupInfo } from './registry';
 
 const DIR = path.join(process.cwd(), 'src', 'content', 'generated');
 
@@ -16,11 +17,7 @@ export const getTopic = cache((slug: string): Topic | null => {
   return JSON.parse(fs.readFileSync(file, 'utf8'));
 });
 
-export function categories(index: TopicSummary[]) {
-  const map = new Map<string, TopicSummary[]>();
-  for (const t of index) {
-    if (!map.has(t.category)) map.set(t.category, []);
-    map.get(t.category)!.push(t);
-  }
-  return [...map.entries()];
+/** Topics grouped in registry group order; empty groups are left out. */
+export function categories(index: TopicSummary[]): [GroupInfo, TopicSummary[]][] {
+  return GROUPS.map((g) => [g, index.filter((t) => t.group === g.id)] as [GroupInfo, TopicSummary[]]).filter(([, list]) => list.length);
 }

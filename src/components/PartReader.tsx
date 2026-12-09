@@ -4,6 +4,7 @@ import { createRoot, type Root } from 'react-dom/client';
 import type { Section } from '@/lib/types';
 import type { RunKind } from '@/lib/runners';
 import { TryIt } from './TryIt';
+import { Lesson, patternLabel } from './Lesson';
 
 type Props = { slug: string; partId: string; sections: Section[]; layout: 'qa' | 'lessons' };
 
@@ -64,7 +65,7 @@ export function PartReader({ sections, layout }: Props) {
           lastGroup = s.group;
           return (
             <div key={s.id}>
-              {showGroup && <div style={{ fontSize: 12, fontWeight: 750, textTransform: 'uppercase', letterSpacing: '.1em', color: 'var(--accent)', margin: i ? '18px 4px 8px' : '0 4px 8px' }}>{s.group}</div>}
+              {showGroup && <div style={{ fontSize: 12, fontWeight: 750, textTransform: 'uppercase', letterSpacing: '.1em', color: 'var(--accent-ink)', margin: i ? '18px 4px 8px' : '0 4px 8px' }}>{s.group}</div>}
               <SectionCard s={s} open={!!open[s.id]} flash={flash === s.id} onToggle={() => setOpen((o) => ({ ...o, [s.id]: !o[s.id] }))} />
             </div>
           );
@@ -83,17 +84,18 @@ const SectionCard = memo(function SectionCard({ s, open, flash, onToggle }: { s:
         <span style={{ flex: 1, fontWeight: 650, fontSize: 15.5, lineHeight: 1.45 }}>
           {s.isQuestion && <span className="q-pill">Q</span>}
           {s.title}
+          {s.template?.pattern && <span className="pattern-pill">{patternLabel(s.template.pattern)}</span>}
           {s.hasVisual && <span className="pic-pill">🖼️ picture</span>}
           {s.html.includes('class="code-tabs"') && <span className="pic-pill" style={{ color: 'color-mix(in oklab, #a855f7 80%, var(--text))', background: 'color-mix(in oklab, #a855f7 15%, transparent)' }}>C# + JS</span>}
         </span>
         <span className="chev faint" style={{ fontSize: 14, marginTop: 3 }}>▶</span>
       </button>
-      {open && <Body html={s.html} />}
+      {open && (s.template ? <Lesson t={s.template} /> : <Body html={s.html} />)}
     </article>
   );
 });
 
-export function Body({ html }: { html: string }) {
+export function Body({ html, className = 'prose-x sec-body sec-pad' }: { html: string; className?: string }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const el = ref.current;
@@ -108,7 +110,7 @@ export function Body({ html }: { html: string }) {
       setTimeout(() => roots.forEach((r) => r.unmount()), 0);
     };
   }, [html]);
-  return <div ref={ref} className="prose-x sec-body sec-pad" dangerouslySetInnerHTML={{ __html: html }} />;
+  return <div ref={ref} className={className} dangerouslySetInnerHTML={{ __html: html }} />;
 }
 
 /** Turn every snippet marked data-run into an editable "Try it Yourself" runner. */

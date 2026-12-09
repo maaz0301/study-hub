@@ -1,11 +1,3 @@
----
-slug: postgres
-title: PostgreSQL
-subtitle: SQL from zero, joins, indexes, transactions & MVCC, JSONB, window functions, pgvector
-emoji: 🐘
-accent: #3b82f6
-category: Databases
----
 
 # Start here
 

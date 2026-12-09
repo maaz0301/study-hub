@@ -1,10 +1,4 @@
 ---
-slug: n8n
-title: n8n Workflow Automation
-subtitle: 17 hands-on lessons plus concepts, production setup and interview questions
-emoji: ⚙️
-accent: #ea4b71
-category: Automation
 cards: all
 ---
 

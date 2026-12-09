@@ -62,7 +62,7 @@ export function Navbar({ topics }: { topics: T[] }) {
   }, [menu]);
 
   const toggleTheme = () => {
-    const dark = theme ? theme === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const dark = (theme || document.documentElement.dataset.theme) !== 'light';
     const next = dark ? 'light' : 'dark';
     document.documentElement.dataset.theme = next;
     try { localStorage.setItem('study-hub-theme', next); } catch {}

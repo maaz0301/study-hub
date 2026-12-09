@@ -1,11 +1,5 @@
 ---
 cards: all
-slug: redis
-title: Redis Tutorial
-subtitle: Pub/Sub, list queues and Streams with Node.js: lessons, reference and quiz
-emoji: 🔴
-accent: #ef4444
-category: Messaging
 lessonsFile: messaging.lessons.mjs
 lessonTopic: redis
 ---

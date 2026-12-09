@@ -1,11 +1,3 @@
----
-slug: oop
-title: OOP in Simple Words
-subtitle: Classes, the four pillars, interfaces and SOLID with C# and JavaScript, plus interview Q&A
-emoji: 🧱
-accent: #f59e0b
-category: Coding Interviews
----
 
 # Start here
 

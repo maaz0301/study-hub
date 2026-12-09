@@ -1,11 +1,5 @@
 ---
 cards: all
-slug: mqtt
-title: MQTT Tutorial
-subtitle: Topics, QoS, retained messages, Last Will and sessions with Node.js
-emoji: 📡
-accent: #8b5cf6
-category: Messaging
 lessonsFile: messaging.lessons.mjs
 lessonTopic: mqtt
 ---

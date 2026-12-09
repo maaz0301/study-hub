@@ -1,11 +1,3 @@
----
-slug: mongodb
-title: MongoDB
-subtitle: Documents, CRUD, indexes, aggregation, schema design, transactions and scaling
-emoji: 🍃
-accent: #22c55e
-category: Databases
----
 
 # Start here
 

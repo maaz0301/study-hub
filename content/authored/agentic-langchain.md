@@ -1,11 +1,3 @@
----
-slug: agentic-langchain
-title: Agentic AI, LangChain & LangGraph
-subtitle: Agents, tools, memory, planning, multi-agent patterns, LangChain, LangGraph, MCP and production
-emoji: 🤖
-accent: #f97316
-category: AI Engineering
----
 
 # Start here
 

@@ -1,11 +1,5 @@
 ---
 cards: all
-slug: messaging
-title: Messaging Overview: Redis vs MQTT vs Kafka
-subtitle: Compare the three, delivery guarantees, patterns (outbox, DLQ) and a capstone pipeline
-emoji: 📨
-accent: #f43f5e
-category: Messaging
 lessonsFile: messaging.lessons.mjs
 lessonTopic: capstone
 ---
