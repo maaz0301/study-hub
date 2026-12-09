@@ -33,7 +33,7 @@ export function Roadmap({ tracks }: { tracks: Track[] }) {
               {g.items.map((p, k) => (
                 <div key={p.slug} className="road-item">
                   <Link href={`/topics/${p.slug}`} className="panel card-hover road-card" style={{ ['--accent' as string]: p.accent }}>
-                    <span className="part-num" style={{ background: `linear-gradient(135deg, ${p.accent}, color-mix(in oklab, ${p.accent} 50%, white))` }}>{++n}</span>
+                    <span className="part-num" style={{ background: `linear-gradient(135deg, color-mix(in oklab, ${p.accent} 60%, #000), color-mix(in oklab, ${p.accent} 50%, #000))` }}>{++n}</span>
                     <span style={{ minWidth: 0 }}>
                       <span style={{ display: 'block', fontWeight: 700 }}>{p.emoji} {p.title}</span>
                       <span className="muted" style={{ display: 'block', fontSize: 13.5, marginTop: 3 }}>{p.why}</span>

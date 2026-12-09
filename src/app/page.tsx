@@ -105,9 +105,9 @@ export default function Home() {
             Your notes on GenAI, RAG, agents & LangChain, Voice AI, Redis/MQTT/Kafka, n8n, CI/CD, FastAPI, React, Node, C#, .NET, MongoDB and PostgreSQL, turned into one place to read, watch as animated diagrams, test yourself with quizzes, and run as real code in your browser.
           </p>
           <div style={{ display: 'flex', gap: 10, marginTop: 24, flexWrap: 'wrap' }}>
-            <Link href="#start" className="btn btn-primary" style={{ padding: '12px 20px', fontSize: 15 }}>🚀 Start learning</Link>
-            <Link href="/topics/postgres/lab" className="btn" style={{ padding: '12px 20px', fontSize: 15 }}>🐘 Try real SQL in the browser</Link>
-            <Link href="/topics/cicd" className="btn" style={{ padding: '12px 20px', fontSize: 15 }}>🚀 New: n8n · CI/CD · Kafka</Link>
+            <Link href="#start" className="btn btn-primary" style={{ padding: '12px 22px', fontSize: 15 }}>Start learning →</Link>
+            <Link href="/topics/postgres/lab" className="btn" style={{ padding: '12px 22px', fontSize: 15 }}>Try real SQL in the browser</Link>
+            <Link href="/topics/cicd" className="btn" style={{ padding: '12px 22px', fontSize: 15 }}>New: n8n · CI/CD · Kafka</Link>
           </div>
         </div>
         <RandomQuestion />

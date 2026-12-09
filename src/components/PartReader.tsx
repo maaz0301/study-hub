@@ -64,7 +64,7 @@ export function PartReader({ sections, layout }: Props) {
           lastGroup = s.group;
           return (
             <div key={s.id}>
-              {showGroup && <div style={{ fontSize: 12, fontWeight: 750, textTransform: 'uppercase', letterSpacing: '.1em', color: 'var(--accent)', margin: i ? '18px 4px 8px' : '0 4px 8px' }}>{s.group}</div>}
+              {showGroup && <div style={{ fontSize: 12, fontWeight: 750, textTransform: 'uppercase', letterSpacing: '.1em', color: 'var(--accent-ink)', margin: i ? '18px 4px 8px' : '0 4px 8px' }}>{s.group}</div>}
               <SectionCard s={s} open={!!open[s.id]} flash={flash === s.id} onToggle={() => setOpen((o) => ({ ...o, [s.id]: !o[s.id] }))} />
             </div>
           );

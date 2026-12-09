@@ -48,7 +48,7 @@ export default async function TopicOverview({ params }: { params: Promise<{ slug
               {g.list.map((p, i) => (
                 <Link key={p.id} href={`/topics/${slug}/${p.id}`} className="panel card-hover" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 10 }}>
                   <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
-                    <span className="part-num" style={{ background: `linear-gradient(135deg, ${HUES[i % HUES.length]}, color-mix(in oklab, ${HUES[i % HUES.length]} 55%, white))` }}>{i + 1}</span>
+                    <span className="part-num" style={{ background: `linear-gradient(135deg, color-mix(in oklab, ${HUES[i % HUES.length]} 60%, #000), color-mix(in oklab, ${HUES[i % HUES.length]} 50%, #000))` }}>{i + 1}</span>
                     <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, lineHeight: 1.35 }}>{p.title}</h3>
                   </div>
                   <p className="muted" style={{ margin: 0, fontSize: 13.5, lineHeight: 1.5, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{p.blurb}</p>
