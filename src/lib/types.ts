@@ -9,6 +9,21 @@ export type Section = {
   summary: string;
   lesson?: boolean;
   hasVisual?: boolean;
+  /** Set when the section comes from a lesson page (content/lesson-pages): render it with <Lesson>. */
+  template?: LessonTemplate;
+};
+
+export type LessonBlockKind = 'plain' | 'key' | 'diagram' | 'example' | 'code' | 'complexity' | 'mistakes' | 'check';
+export type LessonTemplate = {
+  id: string;
+  level: Level | null;
+  pattern: string | null;
+  minutes: number | null;
+  languages: string[];
+  tags: string[];
+  updatedAt: string | null;
+  prerequisites: { href: string | null; title: string }[];
+  blocks: { kind: LessonBlockKind; label: string; html: string }[];
 };
 
 export type Part = { id: string; title: string; blurb?: string; sections: Section[] };

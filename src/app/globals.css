@@ -836,3 +836,37 @@ h1, h2, h3, .tut-title, .ov-head { font-family: var(--font-display), var(--font-
    sets its own --accent inline, so it follows that element's topic colour. */
 :root, [style*="--accent"] { --accent-ink: color-mix(in oklab, var(--accent) 62%, var(--text)); }
 .pic-pill { color: color-mix(in oklab, #f59e0b 55%, var(--text)); }
+
+/* ---------- Lesson template (Step 3) ---------- */
+.pattern-pill { display: inline-flex; align-items: center; margin-left: 8px; padding: 1px 9px; border-radius: var(--radius-pill); font-size: 11.5px; font-weight: 650; vertical-align: 2px;
+  color: color-mix(in oklab, var(--brand) 62%, var(--text)); background: color-mix(in oklab, var(--brand) 14%, transparent); border: 1px solid color-mix(in oklab, var(--brand) 30%, transparent); }
+.lesson-t { padding: 4px 18px 18px; }
+.lesson-t .pattern-pill { margin-left: 0; font-size: 12.5px; padding: 3px 11px; vertical-align: 0; }
+.lt-meta { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 2px 0 10px; }
+.lt-chip { display: inline-flex; align-items: center; padding: 3px 11px; border-radius: var(--radius-pill); font-size: 12.5px; font-weight: 600; color: var(--muted); background: var(--glass); border: 1px solid var(--glass-line); }
+.lt-prereq { margin: 0 0 14px; font-size: 14px; }
+.lt-prereq a { color: var(--accent-ink); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.lt-blocks { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; counter-reset: lt; }
+.lt-block { min-width: 0; }
+.lt-body ul { list-style: disc; }
+.lt-body ol { list-style: decimal; }
+.lt-block { counter-increment: lt; position: relative; padding: 12px 16px 6px 16px; border-radius: var(--radius-sm); background: var(--glass); border: 1px solid var(--glass-line); border-left: 3px solid color-mix(in oklab, var(--brand) 55%, transparent); }
+.lt-label { display: flex; align-items: center; gap: 8px; margin: 0 0 6px; font-size: 12.5px; font-weight: 750; letter-spacing: .08em; text-transform: uppercase; color: var(--accent-ink); font-family: inherit; }
+.lt-label::before { content: counter(lt); display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; font-size: 11px; letter-spacing: 0;
+  color: var(--on-brand); background: var(--brand); }
+.lt-body { font-size: 15px; }
+.lt-body > :first-child { margin-top: 0; }
+.lt-body > :last-child { margin-bottom: 10px; }
+.lt-plain .lt-body { font-size: 16px; }
+.lt-key { border-left-color: color-mix(in oklab, var(--brand-2) 70%, transparent); }
+.lt-mistakes { border-left-color: color-mix(in oklab, #f59e0b 70%, transparent); }
+.lt-mistakes .lt-label::before { background: #b45309; color: #fff; }
+.lt-check { border-left-color: color-mix(in oklab, #6366f1 70%, transparent); }
+.lt-q { font-weight: 650; margin: 0 0 8px; }
+.lt-answer { margin: 0 0 10px; border-radius: 10px; border: 1px dashed var(--glass-line); padding: 6px 12px; }
+.lt-answer > summary { cursor: pointer; font-weight: 650; color: var(--accent-ink); }
+.lt-answer[open] > summary { margin-bottom: 6px; }
+.lt-diagram .lt-body svg { max-width: 100%; height: auto; }
+@media (max-width: 560px) { .lesson-t { padding: 4px 10px 12px; } .lt-block { padding: 10px 10px 4px; } }
+/* lesson labels and links: a stronger mix toward the text colour keeps AA with light accents (yellow, lime) in light theme */
+.lt-label, .lt-prereq a, .lt-answer > summary { color: color-mix(in oklab, var(--accent) 48%, var(--text)); }

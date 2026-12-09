@@ -733,6 +733,160 @@ function assemble(entry, rawByFile, groupTitle) {
   return { topic, lessonMap };
 }
 
+// ---------- lesson template: content/lesson-pages/<topic>/*.md ----------
+// One Markdown file per lesson, with front matter and these "## " blocks. They always render in this order.
+const LESSON_DIR = path.join(ROOT, 'content', 'lesson-pages');
+const LESSON_BLOCKS = [
+  { kind: 'plain', label: 'Plain English', re: /^(plain english|what it asks)$/i, required: true },
+  { kind: 'key', label: 'Key idea', re: /^(key idea|idea)$/i, required: true },
+  { kind: 'diagram', label: 'Diagram', re: /^(diagram|picture)$/i },
+  { kind: 'example', label: 'Worked example', re: /^(dry run|worked example|example|worked example \/ dry run)$/i, required: true },
+  { kind: 'code', label: 'Code', re: /^code$/i, required: true },
+  { kind: 'complexity', label: 'Complexity and trade-offs', re: /^(complexity|trade-?offs|complexity (and|\/) trade-?offs)$/i, required: true },
+  { kind: 'mistakes', label: 'Common mistakes', re: /^(mistakes|common mistakes)$/i, required: true },
+  { kind: 'check', label: 'Self-check', re: /^self-?check$/i, required: true },
+];
+
+/** A small YAML subset for front matter: key: value, [a, b], "quoted", numbers. */
+function parseFront(text) {
+  const out = {};
+  for (const line of text.split('\n')) {
+    const m = /^([A-Za-z][\w-]*):\s*(.*)$/.exec(line);
+    if (!m) continue;
+    let v = m[2].trim();
+    if (/^\[.*\]$/.test(v)) v = v.slice(1, -1).split(',').map((x) => x.trim().replace(/^["']|["']$/g, '')).filter(Boolean);
+    else if (/^-?\d+(\.\d+)?$/.test(v)) v = Number(v);
+    else v = v.replace(/^"(.*)"$/, '$1').replace(/^'(.*)'$/, '$1').replace(/\\"/g, '"');
+    out[m[1]] = v;
+  }
+  return out;
+}
+
+function readLessonPages() {
+  if (!fs.existsSync(LESSON_DIR)) return [];
+  const files = [];
+  const walk = (d) => { for (const f of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, f.name); if (f.isDirectory()) walk(p); else if (f.name.endsWith('.md')) files.push(p); } };
+  walk(LESSON_DIR);
+  const errs = [];
+  const pages = [];
+  for (const file of files.sort()) {
+    const rel = path.relative(ROOT, file).replace(/\\/g, '/');
+    const src = fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '').replace(/\r\n/g, '\n');
+    const fm = /^---\n([\s\S]*?)\n---\n/.exec(src);
+    if (!fm) { errs.push(`${rel}: start the file with front matter between two --- lines`); continue; }
+    const front = parseFront(fm[1]);
+    for (const k of ['id', 'topic', 'part', 'title']) if (!front[k]) errs.push(`${rel}: front matter needs "${k}"`);
+    if (front.level && !['beginner', 'intermediate', 'advanced'].includes(front.level)) errs.push(`${rel}: level must be beginner, intermediate or advanced`);
+    const chunks = src.slice(fm[0].length).split(/^## +(.+)$/m);
+    const blocks = {};
+    for (let i = 1; i < chunks.length; i += 2) {
+      const head = chunks[i].trim();
+      const def = LESSON_BLOCKS.find((b) => b.re.test(head));
+      if (!def) { errs.push(`${rel}: unknown block "## ${head}" (use: ${LESSON_BLOCKS.map((b) => b.label).join(', ')})`); continue; }
+      if (blocks[def.kind]) errs.push(`${rel}: "## ${head}" appears twice`);
+      blocks[def.kind] = chunks[i + 1].trim();
+    }
+    const missing = LESSON_BLOCKS.filter((b) => b.required && !blocks[b.kind]);
+    if (missing.length) errs.push(`${rel}: missing ${missing.map((b) => `"## ${b.label}"`).join(', ')}`);
+    if (/\bTODO\b/.test(src)) console.warn(`  ${rel}: still has TODO lines`);
+    pages.push({ rel, front, blocks });
+  }
+  const ids = new Map();
+  for (const p of pages) { if (ids.has(p.front.id)) errs.push(`${p.rel}: id "${p.front.id}" is also used by ${ids.get(p.front.id)}`); ids.set(p.front.id, p.rel); }
+  if (errs.length) { console.error('✗ lesson pages\n  ' + errs.join('\n  ')); process.exit(1); }
+  return pages;
+}
+
+function lessonBlockHtml(kind, md, ctx) {
+  marked.use({ gfm: true });
+  if (kind === 'check') {
+    const m = /^Q:\s*([\s\S]*?)\n+A:\s*([\s\S]*)$/m.exec(md);
+    if (!m) { console.error(`✗ ${ctx.rel}: write the self-check as "Q: ..." then "A: ..."`); process.exit(1); }
+    return `<p class="lt-q">${marked.parseInline(m[1].trim())}</p><details class="lt-answer"><summary>Show answer</summary>${marked.parse(m[2].trim())}</details>`;
+  }
+  let html = polish(marked.parse(md), {});
+  if (kind === 'code') {
+    // two or more snippets become language tabs that follow the site-wide language choice
+    const pres = html.match(/<pre class="code-block"[\s\S]*?<\/pre>/g) || [];
+    if (pres.length > 1) html = html.replace(/<pre class="code-block"[\s\S]*?<\/pre>/g, '').trim() + `<div class="code-tabs">${pres.join('')}</div>`;
+  }
+  return html;
+}
+
+/** Put each lesson page in its topic: it replaces the old section with the same number or title, or is added to the part. */
+function applyLessonPages(topics) {
+  const pages = readLessonPages();
+  if (!pages.length) return;
+  const bySlug = Object.fromEntries(topics.map((t) => [t.slug, t]));
+  const where = new Map();   // lesson id -> { href, title }
+  const placed = [];
+  for (const pg of pages) {
+    const f = pg.front;
+    const topic = bySlug[f.topic];
+    if (!topic) { console.error(`✗ ${pg.rel}: no topic "${f.topic}"`); process.exit(1); }
+    let part = topic.parts.find((p) => p.id === f.part);
+    if (!part) {
+      part = { id: f.part, title: f.partTitle || f.part.replace(/-/g, ' ').replace(/^\w/, (c) => c.toUpperCase()), sections: [] };
+      topic.parts.push(part);
+    }
+    const num = (/^Q?(\d+)\./.exec(f.title) || [])[1];
+    const plainTitle = f.title.replace(/^Q(?=\d+\.)/, '');
+    const old = part.sections.find((s) => (num && s.title.startsWith(`${num}.`)) || cleanQ(s.title) === cleanQ(plainTitle));
+    const blocks = [];
+    for (const def of LESSON_BLOCKS) {
+      let html = pg.blocks[def.kind] ? lessonBlockHtml(def.kind, pg.blocks[def.kind], pg) : '';
+      if (def.kind === 'diagram') {
+        // animated diagrams for this title (scripts/diagrams.mjs) go first, then the author's picture
+        const names = [...new Set((RULES[topic.slug] || []).filter(([re]) => re.test(plainTitle)).map(([, n]) => n))];
+        html = names.map((n) => renderDiagram(n)).filter(Boolean).join('') + html;
+      }
+      if (html) blocks.push({ kind: def.kind, label: def.label, html });
+    }
+    const summary = summaryOf(blocks[0].html, 300);
+    const sec = {
+      id: old?.id || slugify(plainTitle),
+      title: plainTitle,
+      group: old?.group ?? null,
+      isQuestion: old ? old.isQuestion : true,
+      summary,
+      hasVisual: blocks.some((b) => b.kind === 'diagram' && b.html.includes('<svg')),
+      html: blocks.map((b) => `<h3>${b.label}</h3>${b.html}`).join(''),
+      template: {
+        id: f.id, level: f.level || null, pattern: f.pattern || null, minutes: f.estimatedMinutes || null,
+        languages: f.languages || [], tags: f.tags || [], updatedAt: f.updatedAt || null, prerequisites: [],
+        blocks,
+      },
+    };
+    if (old) part.sections[part.sections.indexOf(old)] = sec; else part.sections.push(sec);
+    const card = topic.cards.find((c) => c.id === `${part.id}/${sec.id}`);
+    if (card) card.a = summary;
+    else if (sec.isQuestion) topic.cards.push({ id: `${part.id}/${sec.id}`, q: cleanQ(sec.title), a: summary, part: part.title });
+    where.set(f.id, { href: `/topics/${topic.slug}/${part.id}#${sec.id}`, title: sec.title });
+    placed.push({ pg, sec, topic });
+  }
+  // prerequisites: a lesson id, a topic id, or topic/part
+  for (const { pg, sec } of placed) {
+    sec.template.prerequisites = (pg.front.prerequisites || []).map((ref) => {
+      if (where.has(ref)) return where.get(ref);
+      if (bySlug[ref]) return { href: `/topics/${ref}`, title: bySlug[ref].title };
+      const [t, p] = ref.split('/');
+      const part = bySlug[t]?.parts.find((x) => x.id === p);
+      if (part) return { href: `/topics/${t}/${p}`, title: part.title };
+      console.warn(`  ${pg.rel}: prerequisite "${ref}" not found, shown as text`);
+      return { href: null, title: ref };
+    });
+  }
+  for (const t of new Set(placed.map((x) => x.topic))) {
+    t.stats = {
+      parts: t.parts.length,
+      sections: t.parts.reduce((n, p) => n + p.sections.length, 0),
+      questions: t.parts.reduce((n, p) => n + p.sections.filter((x) => x.isQuestion).length, 0),
+      cards: t.cards.length,
+    };
+  }
+  console.log(`✓ ${placed.length} lesson page(s) from content/lesson-pages`);
+}
+
 // ---------- main ----------
 async function main() {
   fs.mkdirSync(path.join(OUT, 'topics'), { recursive: true });
@@ -829,6 +983,8 @@ async function main() {
     console.warn(`  ${base}: not in content/registry.json, shown under "Your notes" (add it to the registry to set group, level and order)`);
     final.push({ ...raw, category: 'Your notes', group: 'notes', level: 'beginner', estimatedHours: Math.max(1, Math.round(raw.stats.sections * 5 / 60)), tags: [], prerequisites: [], status: 'draft', updatedAt: new Date().toISOString().slice(0, 10), order: 1000 });
   }
+
+  applyLessonPages(final);
 
   // 3. write topics, index and search
   const index = [];

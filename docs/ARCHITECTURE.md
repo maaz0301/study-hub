@@ -19,6 +19,11 @@
 - It also writes `progress-migrations.json` (old `slug:n` lesson key → new key). `src/lib/progress.ts` applies it once per browser (version key `study-hub-progress-version`) and updates the server copy.
 - Home sections, the Topics menu and the footer all group by registry group order (`categories()` in `src/lib/content.ts`); empty groups are hidden.
 
+## Lesson template (Step 3)
+- Lessons are written as one Markdown file each in `content/lesson-pages/<topic>/` (format: `docs/LESSONS.md`). The build (`applyLessonPages` in `scripts/build-content.mjs`) checks the blocks, renders them in the fixed order (Plain English, Key idea, Diagram, Worked example, Code, Complexity, Common mistakes, Self-check) and replaces the matching old section in place, keeping its id.
+- Such sections carry `template` data; `src/components/Lesson.tsx` renders them with a pattern badge, level, time, languages and a prerequisites line. Other sections render as before.
+- `scripts/convert-lessons.mjs` drafts lesson files from old-format Markdown. Migrated so far: the 8 easy linked-list problems.
+
 ## Routing
 | Route | What it shows |
 |---|---|
