@@ -1,10 +1,4 @@
 ---
-slug: leetcode
-title: LeetCode in C# & JavaScript
-subtitle: Linked lists, arrays, strings, loops, collections and Big O: 57 problems with C# and JavaScript solutions
-emoji: 🧩
-accent: #eab308
-category: Coding Interviews
 cards: all
 ---
 

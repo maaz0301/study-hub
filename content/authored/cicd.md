@@ -1,10 +1,4 @@
 ---
-slug: cicd
-title: CI/CD Pipelines
-subtitle: 15 hands-on GitHub Actions lessons plus concepts, release strategies and interview questions
-emoji: 🚀
-accent: #0ea5e9
-category: DevOps
 cards: all
 ---
 

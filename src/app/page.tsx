@@ -6,7 +6,7 @@ import { CountUp, RotatingWord, Typer } from '@/components/HomeFx';
 import { Roadmap, type Track } from '@/components/Roadmap';
 
 const TRY_IT = [
-  { slug: 'redis', href: '/topics/redis/lab', emoji: '🔴', title: 'Redis console', blurb: 'Type real Redis commands: lists, streams, consumer groups.', cmd: 'XADD orders * userId 7 total 59', color: '#f43f5e' },
+  { slug: 'messaging', href: '/topics/messaging/lab', emoji: '🔴', title: 'Redis console', blurb: 'Type real Redis commands: lists, streams, consumer groups.', cmd: 'XADD orders * userId 7 total 59', color: '#f43f5e' },
   { slug: 'postgres', href: '/topics/postgres/lab', emoji: '🐘', title: 'Real PostgreSQL', blurb: 'A full Postgres running inside your browser tab.', cmd: 'SELECT city, SUM(total) FROM orders GROUP BY 1', color: '#3b82f6' },
   { slug: 'leetcode', href: '/topics/leetcode/lab', emoji: '🧩', title: 'Algorithm visualizer', blurb: 'Type your own input and watch the pointers move.', cmd: 'L→ 1 3 4 6 8 11 ←R   sum = 10 ✓', color: '#eab308' },
   { slug: 'agentic-langchain', href: '/topics/agentic-langchain/lab', emoji: '🤖', title: 'LangGraph agent run', blurb: 'Step through an agent: tools, failures, human approval.', cmd: 'agent → create_refund → ⏸ approve?', color: '#f97316' },
@@ -21,16 +21,12 @@ const WHY: Record<string, string> = {
   csharp: 'Learn the language: types, loops, classes, collections.',
   oop: 'Classes, the four pillars, interfaces and SOLID.',
   leetcode: 'Practice coding problems in C# and JavaScript.',
-  'leetcode-js': 'Coding problems, all in JavaScript.',
   'react-node': 'Full-stack JS: HTTP, React, Node, Express.',
   dotnet: 'Web APIs: DI, middleware, EF Core, async.',
   'ai-fastapi-flask': 'Python APIs with FastAPI, ready for AI work.',
   postgres: 'Relational data: SQL, joins, indexes, transactions.',
   mongodb: 'Document data: CRUD, aggregation, schema design.',
-  redis: 'Cache, queues and Streams.',
-  mqtt: 'The IoT messaging protocol: topics, QoS, sessions.',
-  kafka: 'Event streaming: partitions and consumer groups.',
-  messaging: 'Compare Redis, MQTT and Kafka and learn the patterns.',
+  messaging: 'Redis queues and Streams, MQTT for IoT, Kafka event streaming, and how to choose.',
   cicd: 'Build, test and deploy with GitHub Actions and EC2.',
   n8n: 'Automate work between apps with workflows.',
   'genai-rag': 'LLMs, embeddings, RAG, agents, vector DBs.',
@@ -40,15 +36,15 @@ const WHY: Record<string, string> = {
 
 type StageDef = { stage: string; note: string; slugs: string[] };
 const FULL_STACK: StageDef[] = [
-  { stage: 'Language and coding', note: 'Learn to write code and solve problems.', slugs: ['csharp', 'oop', 'leetcode', 'leetcode-js'] },
+  { stage: 'Language and coding', note: 'Learn to write code and solve problems.', slugs: ['csharp', 'oop', 'leetcode'] },
   { stage: 'Build web apps and APIs', note: 'Turn code into real applications.', slugs: ['react-node', 'dotnet'] },
-  { stage: 'Store your data', note: 'Apps need a database.', slugs: ['postgres', 'mongodb', 'redis'] },
-  { stage: 'Connect systems with messages', note: 'Services talk through events.', slugs: ['messaging', 'kafka', 'mqtt'] },
+  { stage: 'Store your data', note: 'Apps need a database.', slugs: ['postgres', 'mongodb'] },
+  { stage: 'Connect systems with messages', note: 'Services talk through events.', slugs: ['messaging'] },
   { stage: 'Ship and automate', note: 'Release safely, automate the boring parts.', slugs: ['cicd', 'n8n'] },
 ];
 const AI_ENGINEER: StageDef[] = [
-  { stage: 'Code and APIs', note: 'Python/JS you will use every day.', slugs: ['leetcode-js', 'ai-fastapi-flask'] },
-  { stage: 'Data for AI', note: 'Where facts and vectors live.', slugs: ['postgres', 'mongodb', 'redis'] },
+  { stage: 'Code and APIs', note: 'Python/JS you will use every day.', slugs: ['leetcode', 'ai-fastapi-flask'] },
+  { stage: 'Data for AI', note: 'Where facts and vectors live.', slugs: ['postgres', 'mongodb'] },
   { stage: 'LLMs and RAG', note: 'The core of the job.', slugs: ['genai-rag'] },
   { stage: 'Agents', note: 'Let the model use tools.', slugs: ['agentic-langchain'] },
   { stage: 'Voice and production', note: 'Real-time apps, deployed and automated.', slugs: ['voice-ai', 'cicd', 'n8n'] },
@@ -180,9 +176,9 @@ export default function Home() {
       </section>
 
       {/* topics by category */}
-      {categories(index).map(([cat, list]) => (
-        <section key={cat} style={{ marginBottom: 44 }}>
-          <SectionHead kicker={cat} title={catTitle(cat)} />
+      {categories(index).map(([g, list]) => (
+        <section key={g.id} style={{ marginBottom: 44 }}>
+          <SectionHead kicker={g.title} title={g.blurb} />
           <div style={{ display: 'grid', gap: 16, gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 340px), 1fr))' }}>
             {list.map((t) => (
               <Link key={t.slug} href={`/topics/${t.slug}`} className="panel card-hover" style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 14, ['--accent' as string]: t.accent, position: 'relative', overflow: 'hidden' }}>
@@ -217,10 +213,6 @@ export default function Home() {
       </section>
     </div>
   );
-}
-
-function catTitle(c: string) {
-  return ({ 'AI Engineering': 'LLMs, RAG, agents and AI APIs', 'Web Development': 'Frontend and backend JavaScript', '.NET': 'C# and the .NET platform', Databases: 'SQL and NoSQL', Messaging: 'Queues, pub/sub and event streams', Automation: 'Automate work between your apps', DevOps: 'Build, test and ship automatically', 'Coding Interviews': 'Practice problems in C# and JavaScript' } as Record<string, string>)[c] || 'Your notes';
 }
 
 function SectionHead({ kicker, title, sub }: { kicker: string; title: string; sub?: string }) {

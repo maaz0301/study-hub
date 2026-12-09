@@ -1,3 +1,5 @@
+import type { Group, Level, Status } from './registry';
+
 export type Section = {
   id: string;
   title: string;
@@ -23,7 +25,14 @@ export type TopicMeta = {
   subtitle: string;
   emoji: string;
   accent: string;
-  category: string;
+  category: string;        // the group's display title
+  group: Group;
+  level: Level;
+  estimatedHours: number;
+  tags: string[];
+  prerequisites: string[];
+  status: Status;
+  updatedAt: string;
   order: number;
   source: string;
   original: string | null;

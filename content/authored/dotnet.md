@@ -1,11 +1,3 @@
----
-slug: dotnet
-title: .NET & ASP.NET Core
-subtitle: Runtime, ASP.NET Core, DI, middleware, EF Core, LINQ, async and interview questions
-emoji: 🔷
-accent: #6366f1
-category: .NET
----
 
 # Start here
 

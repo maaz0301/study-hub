@@ -1,11 +1,5 @@
 ---
 cards: all
-slug: kafka
-title: Kafka Tutorial
-subtitle: Topics, partitions, consumer groups, acks and dead-letter topics with Node.js
-emoji: 🌊
-accent: #14b8a6
-category: Messaging
 lessonsFile: messaging.lessons.mjs
 lessonTopic: kafka
 ---

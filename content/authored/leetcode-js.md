@@ -1,10 +1,4 @@
 ---
-slug: leetcode-js
-title: LeetCode in JavaScript (50+ more problems)
-subtitle: Arrays, windows, stacks, binary search, trees, graphs, DP, backtracking, heaps and Node.js interview tasks
-emoji: 🟨
-accent: #facc15
-category: Coding Interviews
 cards: all
 ---
 

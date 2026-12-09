@@ -1,0 +1,463 @@
+{
+  "_help": "The single list of topics. Home page, Topics menu, footer and the content build all read it. Types and checks: src/lib/registry.ts. Each topic is built from its sources in order; idPrefix/titlePrefix keep merged parts apart, only/skip pick parts by id. aliases are old slugs that redirect here (301).",
+  "groups": [
+    {
+      "id": "ai",
+      "title": "AI Engineering",
+      "blurb": "LLMs, RAG, agents and AI APIs"
+    },
+    {
+      "id": "web",
+      "title": "Web Development",
+      "blurb": "Frontend and backend JavaScript"
+    },
+    {
+      "id": "fullstack",
+      "title": "Full Stack",
+      "blurb": "Connect frontend, backend and data into real products"
+    },
+    {
+      "id": "dotnet",
+      "title": ".NET",
+      "blurb": "C# and the .NET platform"
+    },
+    {
+      "id": "interviews",
+      "title": "Coding Interviews",
+      "blurb": "Practice problems in C# and JavaScript"
+    },
+    {
+      "id": "databases",
+      "title": "Databases",
+      "blurb": "SQL and NoSQL"
+    },
+    {
+      "id": "messaging",
+      "title": "Messaging",
+      "blurb": "Queues, pub/sub and event streams"
+    },
+    {
+      "id": "automation",
+      "title": "Automation",
+      "blurb": "Automate work between your apps"
+    },
+    {
+      "id": "devops",
+      "title": "DevOps",
+      "blurb": "Build, test and ship automatically"
+    }
+  ],
+  "topics": [
+    {
+      "id": "genai-rag",
+      "title": "GenAI, RAG, Agents & Vector DBs",
+      "subtitle": "225 interview questions in plain words, concepts, cheat sheets and code",
+      "emoji": "🧠",
+      "accent": "#8b5cf6",
+      "group": "ai",
+      "level": "intermediate",
+      "estimatedHours": 30,
+      "tags": [
+        "llm",
+        "rag",
+        "embeddings",
+        "vector-db",
+        "agents"
+      ],
+      "prerequisites": [],
+      "order": 10,
+      "status": "live",
+      "updatedAt": "2026-11-24",
+      "sources": [
+        {
+          "file": "genai-rag-agents.html"
+        }
+      ],
+      "about": "LLMs only know what they were trained on. RAG gives them an \"open book\": split your documents into chunks, turn them into embeddings, store them in a vector database, and fetch the closest passages for every question. Agents go further and let the model use tools in a loop. This topic covers all 225 interview questions in plain words."
+    },
+    {
+      "id": "agentic-langchain",
+      "title": "Agentic AI, LangChain & LangGraph",
+      "subtitle": "Agents, tools, memory, planning, multi-agent patterns, LangChain, LangGraph, MCP and production",
+      "emoji": "🤖",
+      "accent": "#f97316",
+      "group": "ai",
+      "level": "advanced",
+      "estimatedHours": 8,
+      "tags": [
+        "agents",
+        "langchain",
+        "langgraph",
+        "tools"
+      ],
+      "prerequisites": [
+        "genai-rag"
+      ],
+      "order": 20,
+      "status": "live",
+      "updatedAt": "2026-11-26",
+      "sources": [
+        {
+          "file": "agentic-langchain.md"
+        }
+      ],
+      "about": "An agent is an LLM in a loop: it thinks, calls a tool, reads the result and repeats until the job is done. LangChain gives you ready-made building blocks (models, prompts, tools, retrievers), and LangGraph lets you wire them into a graph with memory, branching and human approval. Learn when to use a simple workflow and when you really need an agent."
+    },
+    {
+      "id": "voice-ai",
+      "title": "Voice AI Agents",
+      "subtitle": "STT → LLM + tools → TTS, latency, scenarios and working code",
+      "emoji": "🎙️",
+      "accent": "#ec4899",
+      "group": "ai",
+      "level": "intermediate",
+      "estimatedHours": 6,
+      "tags": [
+        "voice",
+        "stt",
+        "tts",
+        "latency"
+      ],
+      "prerequisites": [
+        "genai-rag"
+      ],
+      "order": 30,
+      "status": "live",
+      "updatedAt": "2026-11-24",
+      "sources": [
+        {
+          "file": "voice-ai-agent.html"
+        }
+      ],
+      "about": "A voice agent is a pipeline: speech-to-text (ears), an LLM with tools (brain and hands), and text-to-speech (mouth). The hard parts are speed (about 1 second to first audio), knowing when the user has finished talking, and handling mishearing safely. Stream every stage and confirm risky actions."
+    },
+    {
+      "id": "ai-fastapi-flask",
+      "title": "AI Engineer, FastAPI & Flask",
+      "subtitle": "69 interview answers with code and architecture diagrams",
+      "emoji": "⚡",
+      "accent": "#10b981",
+      "group": "ai",
+      "level": "intermediate",
+      "estimatedHours": 12,
+      "tags": [
+        "python",
+        "fastapi",
+        "flask",
+        "apis"
+      ],
+      "prerequisites": [],
+      "order": 40,
+      "status": "live",
+      "updatedAt": "2026-11-24",
+      "sources": [
+        {
+          "file": "ai-engineer-fastapi-flask.docx"
+        }
+      ],
+      "about": "Real interview answers for AI Engineer roles plus Python web APIs. FastAPI is async, typed and validates input with Pydantic; Flask is small, synchronous and flexible. You will also find RAG system design, evaluation, and reports from real interviews."
+    },
+    {
+      "id": "react-node",
+      "title": "React, Node.js & JavaScript",
+      "subtitle": "HTTP, JS core, React, Express, TypeScript, Mongo, SQL, Redis, Docker",
+      "emoji": "⚛️",
+      "accent": "#06b6d4",
+      "group": "web",
+      "level": "intermediate",
+      "estimatedHours": 40,
+      "tags": [
+        "javascript",
+        "react",
+        "node",
+        "http",
+        "typescript"
+      ],
+      "prerequisites": [],
+      "order": 50,
+      "status": "live",
+      "updatedAt": "2026-11-24",
+      "sources": [
+        {
+          "file": "react-node-interview.docx"
+        }
+      ],
+      "about": "JavaScript runs your whole stack: React builds the UI from components and state, and Node.js runs JavaScript on the server with a non-blocking event loop. This guide covers HTTP, JS core, React, Express, TypeScript, MongoDB, SQL, Redis and Docker, with coding questions."
+    },
+    {
+      "id": "csharp",
+      "title": "C# Lessons 1–99",
+      "subtitle": "Every lesson explained line by line, with output to predict",
+      "emoji": "🟣",
+      "accent": "#a855f7",
+      "group": "dotnet",
+      "level": "beginner",
+      "estimatedHours": 14,
+      "tags": [
+        "csharp",
+        "basics"
+      ],
+      "prerequisites": [],
+      "order": 60,
+      "status": "live",
+      "updatedAt": "2026-11-24",
+      "sources": [
+        {
+          "file": "csharp-lessons.html"
+        }
+      ],
+      "about": "C# is a typed, object-oriented language that runs on .NET. These 99 lessons go from Hello World and variables through loops, arrays, methods and classes to LINQ, async and dependency injection. Each lesson explains the code line by line; guess the output before you reveal it."
+    },
+    {
+      "id": "oop",
+      "title": "OOP in Simple Words",
+      "subtitle": "Classes, the four pillars, interfaces and SOLID with C# and JavaScript, plus interview Q&A",
+      "emoji": "🧱",
+      "accent": "#f59e0b",
+      "group": "dotnet",
+      "level": "beginner",
+      "estimatedHours": 3,
+      "tags": [
+        "oop",
+        "classes",
+        "solid"
+      ],
+      "prerequisites": [
+        "csharp"
+      ],
+      "order": 70,
+      "status": "live",
+      "updatedAt": "2026-12-01",
+      "sources": [
+        {
+          "file": "oop.md"
+        }
+      ],
+      "about": "Object-oriented programming in plain words: classes and objects, the four pillars (encapsulation, abstraction, inheritance, polymorphism), interfaces, composition and SOLID. Every idea has a C# example, a JavaScript version you can run, and interview questions."
+    },
+    {
+      "id": "dotnet",
+      "title": ".NET & ASP.NET Core",
+      "subtitle": "Runtime, ASP.NET Core, DI, middleware, EF Core, LINQ, async and interview questions",
+      "emoji": "🔷",
+      "accent": "#6366f1",
+      "group": "dotnet",
+      "level": "intermediate",
+      "estimatedHours": 8,
+      "tags": [
+        "aspnet-core",
+        "di",
+        "linq",
+        "ef-core"
+      ],
+      "prerequisites": [
+        "csharp",
+        "oop"
+      ],
+      "order": 80,
+      "status": "live",
+      "updatedAt": "2026-11-26",
+      "sources": [
+        {
+          "file": "dotnet.md"
+        }
+      ],
+      "about": ".NET is the platform that runs C#: code compiles to IL and the CLR turns it into machine code. ASP.NET Core builds web APIs from three ideas: dependency injection, a middleware pipeline and configuration. EF Core maps your C# classes to database tables."
+    },
+    {
+      "id": "leetcode",
+      "title": "LeetCode in C# & JavaScript",
+      "subtitle": "Linked lists, arrays, strings, trees, graphs, DP and Big O: 120+ problems with C# and JavaScript solutions",
+      "emoji": "🧩",
+      "accent": "#eab308",
+      "group": "interviews",
+      "level": "intermediate",
+      "estimatedHours": 25,
+      "tags": [
+        "algorithms",
+        "data-structures",
+        "linked-list",
+        "big-o",
+        "javascript",
+        "csharp"
+      ],
+      "prerequisites": [
+        "csharp"
+      ],
+      "order": 90,
+      "status": "live",
+      "updatedAt": "2026-11-26",
+      "sources": [
+        {
+          "file": "leetcode.md"
+        },
+        {
+          "file": "leetcode-js.md",
+          "idPrefix": "js-",
+          "titlePrefix": "JavaScript: "
+        }
+      ],
+      "aliases": [
+        "leetcode-js"
+      ],
+      "about": "LeetCode problems test a handful of patterns again and again: two pointers, fast/slow pointers, dummy heads, hash maps, sliding windows, stacks and binary search. Every problem here has a plain-English idea, a picture, a dry run, and solutions in both C# and JavaScript. Learn the pattern, not the answer."
+    },
+    {
+      "id": "mongodb",
+      "title": "MongoDB",
+      "subtitle": "Documents, CRUD, indexes, aggregation, schema design, transactions and scaling",
+      "emoji": "🍃",
+      "accent": "#22c55e",
+      "group": "databases",
+      "level": "beginner",
+      "estimatedHours": 7,
+      "tags": [
+        "nosql",
+        "aggregation",
+        "indexes"
+      ],
+      "prerequisites": [],
+      "order": 100,
+      "status": "live",
+      "updatedAt": "2026-11-26",
+      "sources": [
+        {
+          "file": "mongodb.md"
+        }
+      ],
+      "about": "MongoDB stores data as flexible JSON-like documents instead of rows. Data that is read together is stored together, so you embed or reference depending on how you query. Indexes keep reads fast, the aggregation pipeline transforms data in stages, and replica sets and sharding give availability and scale."
+    },
+    {
+      "id": "postgres",
+      "title": "PostgreSQL",
+      "subtitle": "SQL from zero, joins, indexes, transactions & MVCC, JSONB, window functions, pgvector",
+      "emoji": "🐘",
+      "accent": "#3b82f6",
+      "group": "databases",
+      "level": "beginner",
+      "estimatedHours": 8,
+      "tags": [
+        "sql",
+        "joins",
+        "indexes",
+        "transactions"
+      ],
+      "prerequisites": [],
+      "order": 110,
+      "status": "live",
+      "updatedAt": "2026-11-26",
+      "sources": [
+        {
+          "file": "postgres.md"
+        }
+      ],
+      "about": "PostgreSQL is a relational database: tables, keys and SQL. It is famous for correctness (ACID transactions with MVCC), powerful indexes, and extras like JSONB and pgvector. Learn the order SQL runs in, joins, window functions, and how to read EXPLAIN to make queries fast."
+    },
+    {
+      "id": "messaging",
+      "title": "Messaging: Redis, MQTT & Kafka",
+      "subtitle": "Pub/Sub, queues and streams with Node.js: compare the three, learn each, then build a pipeline",
+      "emoji": "📨",
+      "accent": "#f43f5e",
+      "group": "messaging",
+      "level": "intermediate",
+      "estimatedHours": 15,
+      "tags": [
+        "redis",
+        "mqtt",
+        "kafka",
+        "pub-sub",
+        "queues",
+        "streams"
+      ],
+      "prerequisites": [
+        "react-node"
+      ],
+      "order": 120,
+      "status": "live",
+      "updatedAt": "2026-11-26",
+      "sources": [
+        {
+          "file": "messaging.md",
+          "only": "^start-here$"
+        },
+        {
+          "file": "redis.md",
+          "idPrefix": "redis-",
+          "titlePrefix": "Redis · "
+        },
+        {
+          "file": "mqtt.md",
+          "idPrefix": "mqtt-",
+          "titlePrefix": "MQTT · "
+        },
+        {
+          "file": "kafka.md",
+          "idPrefix": "kafka-",
+          "titlePrefix": "Kafka · "
+        },
+        {
+          "file": "messaging.md",
+          "skip": "^start-here$"
+        }
+      ],
+      "aliases": [
+        "redis",
+        "mqtt",
+        "kafka"
+      ],
+      "about": "The big picture of messaging: queues, pub/sub and logs, which of Redis, MQTT or Kafka to pick, the delivery guarantees (at-most, at-least, exactly once) and the patterns every interview asks about (outbox, idempotent consumers, dead-letter queues, ordering), plus a capstone pipeline from sensors to Kafka."
+    },
+    {
+      "id": "n8n",
+      "title": "n8n Workflow Automation",
+      "subtitle": "17 hands-on lessons plus concepts, production setup and interview questions",
+      "emoji": "⚙️",
+      "accent": "#ea4b71",
+      "group": "automation",
+      "level": "beginner",
+      "estimatedHours": 7,
+      "tags": [
+        "workflows",
+        "webhooks",
+        "no-code"
+      ],
+      "prerequisites": [],
+      "order": 130,
+      "status": "live",
+      "updatedAt": "2026-11-26",
+      "sources": [
+        {
+          "file": "n8n.md"
+        }
+      ],
+      "about": "n8n is a workflow automation tool: connect nodes on a canvas so a trigger (webhook, schedule, app event) fetches data, transforms it and acts on it (Slack, email, CRM). Learn items, expressions, HTTP requests, branching, loops, error handling, AI agents and production set-up in 17 hands-on lessons, then practise the interview questions."
+    },
+    {
+      "id": "cicd",
+      "title": "CI/CD Pipelines",
+      "subtitle": "15 hands-on GitHub Actions lessons plus concepts, release strategies and interview questions",
+      "emoji": "🚀",
+      "accent": "#0ea5e9",
+      "group": "devops",
+      "level": "intermediate",
+      "estimatedHours": 8,
+      "tags": [
+        "github-actions",
+        "docker",
+        "deploy",
+        "ec2"
+      ],
+      "prerequisites": [],
+      "order": 140,
+      "status": "live",
+      "updatedAt": "2026-11-26",
+      "sources": [
+        {
+          "file": "cicd.md"
+        }
+      ],
+      "about": "CI/CD means every code change is built, tested and released automatically. Learn GitHub Actions step by step (triggers, jobs, matrix, caching, artifacts, secrets, Docker, environments with approval), then release strategies (blue-green, canary, rollback), GitOps, security and the questions interviewers ask. Includes a pipeline simulator and a canary rollout lab."
+    }
+  ]
+}

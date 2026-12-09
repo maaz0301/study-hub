@@ -7,9 +7,17 @@
 - **Runtime dependencies:** `@electric-sql/pglite` (Postgres lab), `mingo` (Mongo lab), `mongodb` (progress and accounts).
 
 ## Content pipeline
-- Sources live in `content/sources` (.docx/.html/.md), `content/authored`, `content/lessons`, `content/simple` and `content/extra`. `content/topics.json` holds per-file metadata: slug, title, emoji, accent, category, order, handler and about.
+- Sources live in `content/sources` (.docx/.html/.md), `content/authored`, `content/lessons`, `content/simple` and `content/extra`. `content/topics.json` now holds only build settings per file (slug, handler, importParts).
 - `scripts/build-content.mjs` runs before `dev` and before `build`. It uses mammoth, cheerio, marked and highlight.js, and the `diagrams*.mjs` scripts add the SVG diagrams. Its output is `src/content/generated/index.json`, one JSON file per topic (18 files, 13 MB in total, the largest being react-node at 1.3 MB) and `public/search-index.json`.
 - `src/lib/content.ts` reads the generated JSON with `getIndex()` and `getTopic()`. All stats (sections, questions, visuals) are computed by the build script. They are not typed in by hand.
+
+## Topic registry (Step 2)
+- `content/registry.json` is the single list of topics and groups. Each topic has id, title, subtitle, emoji, accent, group, level, estimatedHours, tags, prerequisites, order, status, updatedAt and `sources` (one or more files). Types are in `src/lib/registry.ts`.
+- The build checks the registry (it stops with a message on bad entries), builds each source file once, then assembles each registry topic from its sources. `idPrefix`/`titlePrefix` keep merged part ids unique; `only`/`skip` pick parts by id. Files not in the registry show under "Your notes" as drafts.
+- Merges: Redis, MQTT and Kafka are now `messaging` (35 lessons in one tutorial); LeetCode JS is folded into `leetcode` (parts prefixed `js-`).
+- `aliases` list old slugs. The build writes `src/content/generated/redirects.json` (topic, tabs, parts and each tutorial lesson); `next.config.ts` serves them as 301s.
+- It also writes `progress-migrations.json` (old `slug:n` lesson key → new key). `src/lib/progress.ts` applies it once per browser (version key `study-hub-progress-version`) and updates the server copy.
+- Home sections, the Topics menu and the footer all group by registry group order (`categories()` in `src/lib/content.ts`); empty groups are hidden.
 
 ## Routing
 | Route | What it shows |
