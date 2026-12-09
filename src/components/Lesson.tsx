@@ -4,7 +4,10 @@ import type { LessonTemplate } from '@/lib/types';
 import { Body } from './PartReader';
 
 const LEVEL: Record<string, string> = { beginner: 'Beginner', intermediate: 'Intermediate', advanced: 'Advanced' };
-const LANG: Record<string, string> = { csharp: 'C#', javascript: 'JavaScript', typescript: 'TypeScript', python: 'Python', sql: 'SQL' };
+const LANG: Record<string, string> = {
+  csharp: 'C#', javascript: 'JavaScript', typescript: 'TypeScript', python: 'Python', sql: 'SQL',
+  bash: 'Shell', json: 'JSON', css: 'CSS', dockerfile: 'Dockerfile', plaintext: 'Prisma schema', yaml: 'YAML',
+};
 
 /** "fast-slow" -> "Fast / slow", "dummy-head" -> "Dummy head" */
 export function patternLabel(p: string) {

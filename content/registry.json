@@ -185,6 +185,35 @@
       "about": "JavaScript runs your whole stack: React builds the UI from components and state, and Node.js runs JavaScript on the server with a non-blocking event loop. This guide covers HTTP, JS core, React, Express, TypeScript, MongoDB, SQL, Redis and Docker, with coding questions."
     },
     {
+      "id": "nextjs",
+      "title": "Next.js (App Router)",
+      "subtitle": "Routing, Server Components, caching, Server Actions, auth and deployment",
+      "emoji": "▲",
+      "accent": "#22c55e",
+      "group": "fullstack",
+      "level": "intermediate",
+      "estimatedHours": 25,
+      "tags": [
+        "nextjs",
+        "react",
+        "typescript",
+        "ssr",
+        "full-stack"
+      ],
+      "prerequisites": [
+        "react-node"
+      ],
+      "order": 55,
+      "status": "new",
+      "updatedAt": "2026-12-09",
+      "sources": [
+        {
+          "file": "nextjs.md"
+        }
+      ],
+      "about": "Next.js is a React framework: it adds file-based routing, server rendering, data fetching with caching, Server Actions and deployment. Written for Next.js 16.5 (December 2026) and checked against the official docs at nextjs.org/docs. App Router first, with a short Pages Router part for older projects."
+    },
+    {
       "id": "csharp",
       "title": "C# Lessons 1–99",
       "subtitle": "Every lesson explained line by line, with output to predict",

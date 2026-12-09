@@ -23,6 +23,7 @@ const WHY: Record<string, string> = {
   leetcode: 'Practice coding problems in C# and JavaScript.',
   'react-node': 'Full-stack JS: HTTP, React, Node, Express.',
   dotnet: 'Web APIs: DI, middleware, EF Core, async.',
+  nextjs: 'Full-stack React: routing, Server Components, caching, Server Actions.',
   'ai-fastapi-flask': 'Python APIs with FastAPI, ready for AI work.',
   postgres: 'Relational data: SQL, joins, indexes, transactions.',
   mongodb: 'Document data: CRUD, aggregation, schema design.',
@@ -37,7 +38,7 @@ const WHY: Record<string, string> = {
 type StageDef = { stage: string; note: string; slugs: string[] };
 const FULL_STACK: StageDef[] = [
   { stage: 'Language and coding', note: 'Learn to write code and solve problems.', slugs: ['csharp', 'oop', 'leetcode'] },
-  { stage: 'Build web apps and APIs', note: 'Turn code into real applications.', slugs: ['react-node', 'dotnet'] },
+  { stage: 'Build web apps and APIs', note: 'Turn code into real applications.', slugs: ['react-node', 'nextjs', 'dotnet'] },
   { stage: 'Store your data', note: 'Apps need a database.', slugs: ['postgres', 'mongodb'] },
   { stage: 'Connect systems with messages', note: 'Services talk through events.', slugs: ['messaging'] },
   { stage: 'Ship and automate', note: 'Release safely, automate the boring parts.', slugs: ['cicd', 'n8n'] },
