@@ -4,7 +4,7 @@ import type { Metadata } from 'next';
 import { getIndex, getTopic } from '@/lib/content';
 import { LABS } from '@/lib/labs';
 import { Body } from '@/components/PartReader';
-import { DoneButton, ProgressBar, SideMark, SyncBox } from '@/components/ProgressUI';
+import { DoneButton, ProgressBar, SideMark, SyncBox, TrackLesson } from '@/components/ProgressUI';
 
 export function generateStaticParams() {
   return getIndex().flatMap((t) => Array.from({ length: (t.lessonCount || 0) >= 3 ? t.lessonCount! : 0 }, (_, i) => ({ slug: t.slug, n: String(i + 1) })));
@@ -76,6 +76,7 @@ export default async function TutorialPage({ params }: { params: Promise<{ slug:
         <div className="faint" style={{ fontSize: 13, marginBottom: 6 }}>{topic.title} › Tutorial › {cur.partTitle.replace(/\s*\(lessons? [\d–]+\)\s*$/, '')}</div>
         <ProgressBar slug={slug} total={lessons.length} />
         <Nav />
+        <TrackLesson slug={slug} topicTitle={topic.title} n={i + 1} title={cur.title} />
         <h2 className="tut-title">{cur.title}</h2>
         <div className="panel tut-body">
           <Body html={cur.html} />
@@ -87,7 +88,7 @@ export default async function TutorialPage({ params }: { params: Promise<{ slug:
             <span className="tut-go">Open →</span>
           </Link>
         )}
-        <DoneButton slug={slug} n={i + 1} total={lessons.length} nextHref={next ? href(i + 1) : undefined} />
+        <DoneButton slug={slug} topicTitle={topic.title} n={i + 1} total={lessons.length} next={next ? { title: next.title, href: href(i + 1) } : undefined} />
         <Nav bottom />
       </div>
     </div>

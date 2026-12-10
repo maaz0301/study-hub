@@ -5,13 +5,19 @@ import type { Section } from '@/lib/types';
 import type { RunKind } from '@/lib/runners';
 import { TryIt } from './TryIt';
 import { Lesson, patternLabel } from './Lesson';
+import { getPref, setPref } from '@/lib/storage';
+import { setDone, setLast, useProgress, type Last } from '@/lib/progress';
 
-type Props = { slug: string; partId: string; sections: Section[]; layout: 'qa' | 'lessons' };
+type Ref = { title: string; href: string };
+type Props = { slug: string; partId: string; sections: Section[]; layout: 'qa' | 'lessons'; topicTitle: string; nextPart?: Ref };
+
+/** Progress key: tutorial lessons share "topic:n" with /tutorial/n, other sections are "topic:part/section". */
+export const sectionKey = (slug: string, partId: string, s: Section) => (s.lesson && s.n ? `${slug}:${s.n}` : `${slug}:${partId}/${s.id}`);
 
 const LANG_NAME: Record<string, string> = { csharp: 'C#', javascript: 'JavaScript', typescript: 'TypeScript', python: 'Python', sql: 'SQL' };
-const LANG_KEY = 'study-hub-code-lang';
 
-export function PartReader({ sections, layout }: Props) {
+export function PartReader({ slug, partId, sections, layout, topicTitle, nextPart }: Props) {
+  const { done } = useProgress();
   const defaultOpen = useCallback(
     (s: Section) => !s.lesson && ((!s.isQuestion && layout !== 'lessons' && sections.length <= 8) || (!!s.hasVisual && !s.isQuestion && layout !== 'lessons')),
     [layout, sections.length],
@@ -44,11 +50,33 @@ export function PartReader({ sections, layout }: Props) {
   const allOpen = visible.every((s) => open[s.id]);
   const qCount = sections.filter((s) => s.isQuestion).length;
 
+  const hrefOf = (s: Section) => `/topics/${slug}/${partId}#${s.id}`;
+  const lastFor = (s: Section): NonNullable<Last> => ({ topic: slug, topicTitle, key: sectionKey(slug, partId, s), title: s.title, href: hrefOf(s), at: new Date().toISOString() });
+  const toggle = (s: Section) => {
+    // opening a section you have not finished makes it the "Continue" target
+    if (!open[s.id] && !done.has(sectionKey(slug, partId, s))) setLast(lastFor(s));
+    setOpen((o) => ({ ...o, [s.id]: !o[s.id] }));
+  };
+  const markDone = (s: Section, value: boolean) => {
+    const k = sectionKey(slug, partId, s);
+    if (!value) { setDone(k, false); return; }
+    // after finishing, "Continue" moves to the next unfinished section, then the next part, then the quiz
+    const at = sections.indexOf(s);
+    const nextSec = [...sections.slice(at + 1), ...sections.slice(0, at)].find((x) => !done.has(sectionKey(slug, partId, x)));
+    const ts = new Date().toISOString();
+    const then: Last = nextSec ? lastFor(nextSec)
+      : nextPart ? { topic: slug, topicTitle, key: `${slug}:${nextPart.href}`, title: nextPart.title, href: nextPart.href, at: ts }
+      : { topic: slug, topicTitle, key: `${slug}:quiz`, title: `Quiz: ${topicTitle}`, href: `/topics/${slug}/quiz`, at: ts };
+    setDone(k, true, then);
+  };
+  const doneCount = sections.filter((s) => done.has(sectionKey(slug, partId, s))).length;
+
   let lastGroup: string | null | undefined;
   return (
     <div>
       <div className="panel" style={{ padding: 10, display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginBottom: 14, position: 'sticky', top: 72, zIndex: 5 }}>
         <input className="input" value={filter} onChange={(e) => setFilter(e.target.value)} placeholder={`Filter ${sections.length} sections…`} style={{ flex: '1 1 200px', padding: '7px 12px' }} />
+        <span className="faint" style={{ fontSize: 12.5 }} aria-live="polite">{doneCount} of {sections.length} done</span>
         <button className="btn btn-sm" onClick={() => setOpen(Object.fromEntries(sections.map((s) => [s.id, !allOpen])))}>
           {allOpen ? 'Collapse all' : 'Expand all'}
         </button>
@@ -66,7 +94,7 @@ export function PartReader({ sections, layout }: Props) {
           return (
             <div key={s.id}>
               {showGroup && <div style={{ fontSize: 12, fontWeight: 750, textTransform: 'uppercase', letterSpacing: '.1em', color: 'var(--accent-ink)', margin: i ? '18px 4px 8px' : '0 4px 8px' }}>{s.group}</div>}
-              <SectionCard s={s} open={!!open[s.id]} flash={flash === s.id} onToggle={() => setOpen((o) => ({ ...o, [s.id]: !o[s.id] }))} />
+              <SectionCard s={s} open={!!open[s.id]} flash={flash === s.id} done={done.has(sectionKey(slug, partId, s))} onToggle={() => toggle(s)} onDone={(v) => markDone(s, v)} />
             </div>
           );
         })}
@@ -76,11 +104,12 @@ export function PartReader({ sections, layout }: Props) {
   );
 }
 
-const SectionCard = memo(function SectionCard({ s, open, flash, onToggle }: { s: Section; open: boolean; flash: boolean; onToggle: () => void }) {
+const SectionCard = memo(function SectionCard({ s, open, flash, done, onToggle, onDone }: { s: Section; open: boolean; flash: boolean; done: boolean; onToggle: () => void; onDone: (v: boolean) => void }) {
   return (
-    <article id={s.id} className={`panel sec-card ${flash ? 'flash-target' : ''}`} data-open={open} style={{ overflow: 'hidden' }}>
+    <article id={s.id} className={`panel sec-card ${flash ? 'flash-target' : ''}`} data-open={open} data-done={done} style={{ overflow: 'hidden' }}>
+      <div style={{ display: 'flex', alignItems: 'flex-start' }}>
       <button onClick={onToggle} aria-expanded={open}
-        style={{ width: '100%', display: 'flex', gap: 10, alignItems: 'flex-start', textAlign: 'left', background: 'none', border: 0, padding: '13px 16px', cursor: 'pointer', color: 'var(--text)' }}>
+        style={{ flex: 1, minWidth: 0, display: 'flex', gap: 10, alignItems: 'flex-start', textAlign: 'left', background: 'none', border: 0, padding: '13px 16px', cursor: 'pointer', color: 'var(--text)' }}>
         <span style={{ flex: 1, fontWeight: 650, fontSize: 15.5, lineHeight: 1.45 }}>
           {s.isQuestion && <span className="q-pill">Q</span>}
           {s.title}
@@ -90,7 +119,14 @@ const SectionCard = memo(function SectionCard({ s, open, flash, onToggle }: { s:
         </span>
         <span className="chev faint" style={{ fontSize: 14, marginTop: 3 }}>▶</span>
       </button>
+      <button className="sec-done" onClick={() => onDone(!done)} aria-pressed={done} aria-label={`Mark "${s.title}" as done`} title={done ? 'Done (click to undo)' : 'Mark as done'}>✓</button>
+      </div>
       {open && (s.template ? <Lesson t={s.template} /> : <Body html={s.html} />)}
+      {open && (
+        <div className="sec-done-bar">
+          <button className={`btn btn-sm ${done ? '' : 'btn-primary'}`} onClick={() => onDone(!done)} aria-pressed={done}>{done ? '✓ Done (click to undo)' : '☐ Mark as done'}</button>
+        </div>
+      )}
     </article>
   );
 });
@@ -149,7 +185,7 @@ function enhance(el: HTMLElement, roots: Root[]) {
     });
     // C# / JavaScript tabs (remembers your last choice)
     let preferred = 'csharp';
-    try { preferred = localStorage.getItem(LANG_KEY) || 'csharp'; } catch {}
+    preferred = getPref('codeLang') || 'csharp';
     el.querySelectorAll<HTMLElement>('.code-tabs').forEach((box) => {
       if (box.classList.contains('ready')) return;
       const pres = [...box.querySelectorAll<HTMLElement>(':scope > pre.code-block')];
@@ -170,7 +206,7 @@ function enhance(el: HTMLElement, roots: Root[]) {
         b.textContent = LANG_NAME[p.dataset.lang || ''] || p.dataset.lang || 'code';
         b.onclick = () => {
           show(b.dataset.lang!);
-          try { localStorage.setItem(LANG_KEY, b.dataset.lang!); } catch {}
+          setPref('codeLang', b.dataset.lang!);
         };
         bar.appendChild(b);
       });

@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation';
 import { getTopic } from '@/lib/content';
 import { LABS } from '@/lib/labs';
 import { Labs } from '@/components/labs/Labs';
+import { LabDone } from '@/components/ProgressUI';
 
 export const metadata = { title: 'Playground' };
 
@@ -20,5 +21,5 @@ export default async function LabPage({ params }: { params: Promise<{ slug: stri
       return { id: s.id, title: s.title, code, out };
     }).filter((x) => x.code && x.out);
   }
-  return <Labs slug={slug} data={data} />;
+  return <><LabDone /><Labs slug={slug} data={data} /></>;
 }

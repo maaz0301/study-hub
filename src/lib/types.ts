@@ -8,6 +8,8 @@ export type Section = {
   isQuestion: boolean;
   summary: string;
   lesson?: boolean;
+  /** Tutorial lesson number (1-based, across parts) when `lesson` is set. */
+  n?: number;
   hasVisual?: boolean;
   /** Set when the section comes from a lesson page (content/lesson-pages): render it with <Lesson>. */
   template?: LessonTemplate;
@@ -65,7 +67,7 @@ export type Topic = TopicMeta & {
 export type Visual = { name: string; part: string; partTitle: string; section: string; sectionTitle: string; svg: string };
 
 export type TopicSummary = TopicMeta & {
-  partList: { id: string; title: string; count: number; blurb: string; lesson?: boolean; questions?: number }[];
+  partList: { id: string; title: string; count: number; blurb: string; lesson?: boolean; questions?: number; lessons?: [number, number] }[];
   hasQuiz: boolean;
   visualCount?: number;
   lessonCount?: number;

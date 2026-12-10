@@ -4,6 +4,7 @@ import { LABS } from '@/lib/labs';
 import { RandomQuestion } from '@/components/RandomQuestion';
 import { CountUp, RotatingWord, Typer } from '@/components/HomeFx';
 import { Roadmap, type Track } from '@/components/Roadmap';
+import { ContinueCard, DailyPlan, ProgressFile, ReviewList, TopicRing } from '@/components/ProgressUI';
 
 const TRY_IT = [
   { slug: 'messaging', href: '/topics/messaging/lab', emoji: '🔴', title: 'Redis console', blurb: 'Type real Redis commands: lists, streams, consumer groups.', cmd: 'XADD orders * userId 7 total 59', color: '#f43f5e' },
@@ -78,6 +79,10 @@ export default function Home() {
   const totalVisuals = index.reduce((n, t) => n + (t.visualCount || 0), 0);
   const totalQuestions = index.reduce((n, t) => n + t.stats.questions, 0);
   const tryIt = TRY_IT.filter((x) => bySlug[x.slug]);
+  // the first step of the combined path, for people who have not started yet
+  const first = bySlug[COMBINED[0].slugs[0]];
+  const start = { topic: first.slug, topicTitle: first.title, key: `${first.slug}:1`, title: (first.lessonCount || 0) >= 3 ? 'Lesson 1' : first.partList[0].title, href: (first.lessonCount || 0) >= 3 ? `/topics/${first.slug}/tutorial/1` : `/topics/${first.slug}/${first.partList[0].id}`, at: '' };
+  const planTopics = index.map((t) => ({ slug: t.slug, title: t.title, quiz: t.stats.cards >= 4 || t.hasQuiz, lab: !!LABS[t.slug] }));
   const stats = [
     { n: index.length, label: 'topics', icon: '📚', c: '#8b5cf6' },
     { n: totals.s, label: 'sections', icon: '🧩', c: '#06b6d4' },
@@ -108,6 +113,19 @@ export default function Home() {
           </div>
         </div>
         <RandomQuestion />
+      </section>
+
+      {/* your progress (Step 4): kept in this browser, synced when logged in */}
+      <section aria-labelledby="yp" style={{ marginBottom: 36 }}>
+        <h2 id="yp" className="sr-only">Your progress</h2>
+        <div className="pg-home">
+          <div style={{ display: 'grid', gap: 12, alignContent: 'start' }}>
+            <ContinueCard fallback={start} />
+            <ReviewList />
+            <ProgressFile />
+          </div>
+          <DailyPlan topics={planTopics} start={first.slug} />
+        </div>
       </section>
 
       {/* topic ticker */}
@@ -170,9 +188,10 @@ export default function Home() {
         <Roadmap tracks={tracks} />
         <div className="panel" style={{ marginTop: 14, padding: '14px 18px', display: 'flex', flexWrap: 'wrap', gap: '8px 22px', alignItems: 'center', fontSize: 14 }}>
           <b>Daily 30-minute routine:</b>
-          <span>① read one part (10 min)</span>
-          <span>② a 10-question quiz (10 min)</span>
-          <span>③ one quiz + one lab (10 min)</span>
+          <span>① one lesson (10 min)</span>
+          <span>② a 5-question quiz (10 min)</span>
+          <span>③ one lab (10 min)</span>
+          <span className="faint">Tick them off in Today’s plan at the top to build a streak.</span>
         </div>
       </section>
 
@@ -188,7 +207,7 @@ export default function Home() {
                 <div style={{ display: 'flex', gap: 14, alignItems: 'flex-start' }}>
                   <span className="emoji-tile" style={{ fontSize: 30, width: 56, height: 56, borderRadius: 16, display: 'grid', placeItems: 'center', flexShrink: 0 }}>{t.emoji}</span>
                   <div style={{ flex: 1, minWidth: 0 }}>
-                    <h3 style={{ margin: 0, fontSize: 18, fontWeight: 750, letterSpacing: '-0.01em' }}>{t.title}</h3>
+                    <h3 style={{ margin: 0, fontSize: 18, fontWeight: 750, letterSpacing: '-0.01em', display: 'flex', gap: 10, alignItems: 'center', justifyContent: 'space-between' }}>{t.title}<TopicRing slug={t.slug} total={t.stats.sections} size={36} /></h3>
                     <p className="muted" style={{ margin: '4px 0 0', fontSize: 14, lineHeight: 1.5, display: '-webkit-box', WebkitLineClamp: 4, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{t.about || t.subtitle}</p>
                   </div>
                 </div>

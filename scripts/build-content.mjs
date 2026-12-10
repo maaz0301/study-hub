@@ -990,9 +990,14 @@ async function main() {
   const index = [];
   const search = [];
   for (const topic of final) {
+    // progress keys (Step 4): tutorial lessons are "topic:n" (n counts lessons across parts, like /tutorial/n),
+    // every other section is "topic:part/section"
+    let n = 0;
+    const range = {};
+    for (const p of topic.parts) for (const s of p.sections) if (s.lesson) { s.n = ++n; range[p.id] ??= [n, n]; range[p.id][1] = n; }
     fs.writeFileSync(path.join(OUT, 'topics', `${topic.slug}.json`), JSON.stringify(topic));
     const { parts, cards, extras, ...rest } = topic;
-    index.push({ ...rest, partList: parts.map((p) => ({ id: p.id, title: p.title, lesson: p.sections.some((x) => x.lesson), questions: p.sections.filter((x) => x.isQuestion).length, count: p.sections.length, blurb: p.blurb || p.sections.slice(0, 3).map((s) => cleanQ(s.title)).join(' · ') })), hasQuiz: !!extras.quiz, visualCount: (extras.visuals || []).length, lessonCount: parts.reduce((n, p) => n + p.sections.filter((s) => s.lesson).length, 0) });
+    index.push({ ...rest, partList: parts.map((p) => ({ id: p.id, title: p.title, lesson: p.sections.some((x) => x.lesson), questions: p.sections.filter((x) => x.isQuestion).length, count: p.sections.length, lessons: range[p.id], blurb: p.blurb || p.sections.slice(0, 3).map((s) => cleanQ(s.title)).join(' · ') })), hasQuiz: !!extras.quiz, visualCount: (extras.visuals || []).length, lessonCount: parts.reduce((n, p) => n + p.sections.filter((s) => s.lesson).length, 0) });
     for (const p of parts) for (const s of p.sections) {
       // full-text: the unique words of the section body, so search finds terms beyond the title
       const words = [...new Set(textOf(s.html).toLowerCase().match(/[a-z0-9#+.$_-]{3,}/g) || [])].join(' ').slice(0, 2500);

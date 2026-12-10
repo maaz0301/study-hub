@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { getIndex } from '@/lib/content';
 import { LABS } from '@/lib/labs';
-import { ProgressBar } from '@/components/ProgressUI';
+import { PartRing, ProgressBar, TopicRing } from '@/components/ProgressUI';
 
 const HUES = ['#8b5cf6', '#06b6d4', '#f59e0b', '#ec4899', '#10b981', '#3b82f6', '#ef4444', '#84cc16', '#f97316', '#14b8a6'];
 
@@ -49,7 +49,8 @@ export default async function TopicOverview({ params }: { params: Promise<{ slug
                 <Link key={p.id} href={`/topics/${slug}/${p.id}`} className="panel card-hover" style={{ padding: 18, display: 'flex', flexDirection: 'column', gap: 10 }}>
                   <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
                     <span className="part-num" style={{ background: `linear-gradient(135deg, color-mix(in oklab, ${HUES[i % HUES.length]} 60%, #000), color-mix(in oklab, ${HUES[i % HUES.length]} 50%, #000))` }}>{i + 1}</span>
-                    <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, lineHeight: 1.35 }}>{p.title}</h3>
+                    <h3 style={{ margin: 0, fontSize: 16, fontWeight: 700, lineHeight: 1.35, flex: 1 }}>{p.title}</h3>
+                    <PartRing slug={slug} part={p.id} total={p.count} lessons={p.lessons} />
                   </div>
                   <p className="muted" style={{ margin: 0, fontSize: 13.5, lineHeight: 1.5, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>{p.blurb}</p>
                   <div className="faint" style={{ marginTop: 'auto', fontSize: 12.5 }}>{p.count} section{p.count === 1 ? '' : 's'} →</div>
@@ -62,7 +63,10 @@ export default async function TopicOverview({ params }: { params: Promise<{ slug
 
       <aside style={{ display: 'grid', gap: 14, position: 'sticky', top: 84 }}>
         <div className="panel" style={{ padding: 18 }}>
-          <div style={{ fontWeight: 700 }}>📚 {t.stats.parts} parts · {t.stats.sections} sections</div>
+          <div style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
+            <TopicRing slug={slug} total={t.stats.sections} size={48} />
+            <div style={{ fontWeight: 700 }}>📚 {t.stats.parts} parts · {t.stats.sections} sections</div>
+          </div>
           {t.stats.questions > 0 && <div className="muted" style={{ fontSize: 13.5, marginTop: 2 }}>{t.stats.questions} questions to test yourself on</div>}
           <Link href={`/topics/${slug}/${t.partList[0]?.id}`} className="btn btn-primary btn-sm" style={{ marginTop: 12 }}>Start reading →</Link>
         </div>

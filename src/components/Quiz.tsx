@@ -1,8 +1,10 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import type { Card, QuizItem } from '@/lib/types';
+import { markDaily, questionId, recordQuiz } from '@/lib/progress';
 
-type Q = QuizItem & { kind: 'authored' | 'match'; from?: string };
+/** key/href let a missed question show up in the home page's "Review these" list. */
+type Q = QuizItem & { kind: 'authored' | 'match'; from?: string; key: string; href: string };
 
 function shuffle<T>(a: T[]) {
   const b = [...a];
@@ -14,19 +16,24 @@ function shuffle<T>(a: T[]) {
 }
 
 /** "Which answer matches this question?" built from the topic's own flashcards. */
-function fromCards(cards: Card[], n: number): Q[] {
+function fromCards(slug: string, cards: Card[], n: number): Q[] {
   const usable = cards.filter((c) => c.a.length > 30);
   return shuffle(usable).slice(0, n).map((c) => {
     const samePart = usable.filter((x) => x.id !== c.id && x.part === c.part && x.a !== c.a);
     const others = usable.filter((x) => x.id !== c.id && x.part !== c.part && x.a !== c.a);
     const wrong = [...shuffle(samePart), ...shuffle(others)].slice(0, 3).map((x) => x.a);
     const options = shuffle([c.a, ...wrong]);
-    return { kind: 'match', q: c.q, options, answer: options.indexOf(c.a), from: c.part };
+    return { kind: 'match', q: c.q, options, answer: options.indexOf(c.a), from: c.part, key: `${slug}:${c.id}`, href: `/topics/${slug}/${c.id.replace('/', '#')}` };
   });
 }
 
-export function Quiz({ authored, cards }: { slug: string; authored: QuizItem[]; cards: Card[] }) {
+export function Quiz({ slug, authored, cards }: { slug: string; authored: QuizItem[]; cards: Card[] }) {
   const [len, setLen] = useState(10);
+  // the daily plan links here with ?n=5
+  useEffect(() => {
+    const n = Number(new URLSearchParams(location.search).get('n'));
+    if ([5, 10, 20].includes(n)) setLen(n);
+  }, []);
   const [qs, setQs] = useState<Q[]>([]);
   const [i, setI] = useState(0);
   const [picked, setPicked] = useState<number | null>(null);
@@ -36,26 +43,29 @@ export function Quiz({ authored, cards }: { slug: string; authored: QuizItem[]; 
   const start = useCallback(() => {
     const a: Q[] = shuffle(authored).slice(0, Math.ceil(len / 2)).map((x) => {
       const order = shuffle(x.options.map((_, k) => k));
-      return { ...x, kind: 'authored' as const, options: order.map((k) => x.options[k]), answer: order.indexOf(x.answer) };
+      return { ...x, kind: 'authored' as const, options: order.map((k) => x.options[k]), answer: order.indexOf(x.answer), key: `${slug}:quiz/${questionId(x.q)}`, href: `/topics/${slug}/quiz` };
     });
-    const rest = fromCards(cards, len - a.length);
+    const rest = fromCards(slug, cards, len - a.length);
     setQs(shuffle([...a, ...rest]).slice(0, len));
     setI(0);
     setPicked(null);
     setScore(0);
     setLog([]);
-  }, [authored, cards, len]);
+  }, [slug, authored, cards, len]);
 
   useEffect(() => start(), [start]);
 
   const q = qs[i];
   const done = qs.length > 0 && i >= qs.length;
+  // a finished round of 5 or more ticks the quiz off today's plan
+  useEffect(() => { if (done && qs.length >= 5) markDaily('quiz'); }, [done, qs.length]);
 
   const choose = (k: number) => {
     if (picked !== null || !q) return;
     setPicked(k);
     const ok = k === q.answer;
     if (ok) setScore((s) => s + 1);
+    recordQuiz(q.key, ok ? 'got' : 'missed', { q: q.q, href: q.href, topic: slug });
     setLog((l) => [...l, ok]);
   };
   const next = () => {
