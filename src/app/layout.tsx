@@ -7,7 +7,8 @@ import { getIndex } from '@/lib/content';
 import { ScrollTop } from '@/components/ScrollTop';
 
 const sans = Inter({ subsets: ['latin'], variable: '--font-sans' });
-const mono = JetBrains_Mono({ subsets: ['latin'], variable: '--font-mono' });
+// the code font is only needed where code is shown, so it is not preloaded on every page (Step 5)
+const mono = JetBrains_Mono({ subsets: ['latin'], variable: '--font-mono', preload: false });
 const display = Poppins({ subsets: ['latin'], weight: ['600', '700', '800'], variable: '--font-display' });
 
 export const metadata: Metadata = {
@@ -36,6 +37,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             </div>
             <nav className="foot-links" aria-label="Footer">
               <Link href="/">Home</Link>
+              <Link href="/labs">🧪 Labs</Link>
+              <Link href="/visuals">🖼️ Diagrams</Link>
               {topics.slice(0, 5).map((t) => <Link key={t.slug} href={`/topics/${t.slug}`}>{t.emoji} {t.title.split(/[,&:(]/)[0].trim()}</Link>)}
               <a href="https://github.com/maaz0301/study-hub" target="_blank" rel="noreferrer">GitHub ↗</a>
             </nav>

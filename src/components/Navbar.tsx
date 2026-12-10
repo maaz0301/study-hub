@@ -74,15 +74,16 @@ export function Navbar({ topics }: { topics: T[] }) {
     <>
       <header className="glass" style={{ position: 'sticky', top: 0, zIndex: 50, borderWidth: '0 0 1px 0' }}>
         <div className="container-x" style={{ display: 'flex', alignItems: 'center', gap: 10, height: HEADER_H }}>
-          <Link href="/" style={{ display: 'flex', alignItems: 'center', gap: 10, fontWeight: 800, fontSize: 18, letterSpacing: '-0.02em', flexShrink: 0 }}>
+          <Link href="/" aria-label="Study Hub home" style={{ display: 'flex', alignItems: 'center', gap: 10, fontWeight: 800, fontSize: 18, letterSpacing: '-0.02em', flexShrink: 0 }}>
             <span style={{ width: 34, height: 34, borderRadius: 10, display: 'grid', placeItems: 'center', background: 'linear-gradient(135deg, var(--brand), var(--brand-2))', color: 'white', fontSize: 17, boxShadow: '0 6px 16px -6px var(--brand)' }}>◆</span>
-            <span>Study<span className="gradient-text">Hub</span></span>
+            {/* wordmark hidden on phones so the header fits 360px with the Log in button */}
+            <span className="hidden sm:inline" aria-hidden>Study<span className="gradient-text">Hub</span></span>
           </Link>
 
           <button className="nav-topics" onClick={() => setMenu((m) => !m)} aria-expanded={menu} aria-haspopup="true" style={{ marginLeft: 6 }}>
             <GridIcon />
             <span>Topics</span>
-            <span style={{ fontSize: 10, transition: 'transform .2s', transform: menu ? 'rotate(180deg)' : undefined }}>▼</span>
+            <span className="hidden sm:inline" aria-hidden style={{ fontSize: 10, transition: 'transform .2s', transform: menu ? 'rotate(180deg)' : undefined }}>▼</span>
           </button>
 
           {current && (
@@ -132,6 +133,8 @@ export function Navbar({ topics }: { topics: T[] }) {
                 </div>
                 <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center', marginTop: 14, paddingTop: 12, borderTop: '1px solid var(--border)' }}>
                   <Link href="/" className="btn btn-sm">🏠 Home</Link>
+                  <Link href="/labs" className="btn btn-sm">🧪 Labs</Link>
+                  <Link href="/visuals" className="btn btn-sm">🖼️ Diagrams</Link>
                   <button className="btn btn-sm" onClick={() => { setMenu(false); setSearch(true); }}>🔎 Search everything</button>
                   <span className="faint" style={{ fontSize: 12.5, marginLeft: 'auto' }}>{topics.length} topics · press <span className="kbd">Esc</span> to close</span>
                 </div>
