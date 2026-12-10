@@ -51,3 +51,15 @@ export const LABS: Record<string, { title: string; blurb: string }[]> = {
   csharp: [{ title: 'Predict the output', blurb: 'Read a lesson’s program and guess what it prints.' }],
   'ai-fastapi-flask': [{ title: 'Request lifecycle', blurb: 'Follow a FastAPI request through middleware, dependencies, validation and the response.' }],
 };
+
+/** Featured labs, shown as cards on /labs (and three of them on the home page). */
+export const FEATURED_LABS = [
+  { slug: 'messaging', href: '/topics/messaging/lab', emoji: '🔴', title: 'Redis console', blurb: 'Type real Redis commands: lists, streams, consumer groups.', cmd: 'XADD orders * userId 7 total 59', color: '#f43f5e' },
+  { slug: 'postgres', href: '/topics/postgres/lab', emoji: '🐘', title: 'Real PostgreSQL', blurb: 'A full Postgres running inside your browser tab.', cmd: 'SELECT city, SUM(total) FROM orders GROUP BY 1', color: '#3b82f6' },
+  { slug: 'leetcode', href: '/topics/leetcode/lab', emoji: '🧩', title: 'Algorithm visualizer', blurb: 'Type your own input and watch the pointers move.', cmd: 'L→ 1 3 4 6 8 11 ←R   sum = 10 ✓', color: '#eab308' },
+  { slug: 'agentic-langchain', href: '/topics/agentic-langchain/lab', emoji: '🤖', title: 'LangGraph agent run', blurb: 'Step through an agent: tools, failures, human approval.', cmd: 'agent → create_refund → ⏸ approve?', color: '#f97316' },
+  { slug: 'dotnet', href: '/topics/dotnet/lab', emoji: '🔷', title: 'Middleware pipeline', blurb: 'Reorder ASP.NET middleware and send a request.', cmd: 'UseAuthentication → UseAuthorization → 200 OK', color: '#6366f1' },
+  { slug: 'cicd', href: '/topics/cicd/lab', emoji: '🚀', title: 'CI/CD pipeline simulator', blurb: 'Break a test and see which stages are skipped.', cmd: 'push → lint ✓ test ✗ → build skipped', color: '#0ea5e9' },
+  { slug: 'n8n', href: '/topics/n8n/lab', emoji: '⚙️', title: 'n8n workflow runner', blurb: 'Step through a workflow and see every node\'s JSON.', cmd: 'Webhook → IF budget > 1000 → Slack', color: '#ea4b71' },
+  { slug: 'mongodb', href: '/topics/mongodb/lab', emoji: '🍃', title: 'MongoDB playground', blurb: 'Run aggregation pipelines on sample data.', cmd: 'db.orders.aggregate([{ $match: … }])', color: '#22c55e' },
+];

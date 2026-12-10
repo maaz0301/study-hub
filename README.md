@@ -33,7 +33,7 @@ npm run dev        # http://localhost:3000
 ## Add your own files
 
 1. Drop a `.docx`, `.html` or `.md` file into `content/sources/` (or a `.md` file into `content/authored/`).
-2. Optional: add an entry in `content/topics.json` keyed by the file name to set `title`, `subtitle`, `emoji`, `accent`, `category`, `order`.
+2. Add an entry for it in `content/registry.json` (title, subtitle, emoji, accent, group, level, order and its `sources`). Files not in the registry still build and show under "Your notes". See `docs/ARCHITECTURE.md`.
 3. Restart `npm run dev` (or run `npm run content`).
 
 How files are split:

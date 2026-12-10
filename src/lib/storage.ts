@@ -25,7 +25,7 @@ const KEY = 'study-hub-progress';
 const LEGACY_DONE = 'study-hub-done'; // Steps 0-3 kept only a list of done keys
 const DEVICE = 'study-hub-device';
 const MIGRATED = 'study-hub-progress-version';
-const PREFS = { theme: 'study-hub-theme', codeLang: 'study-hub-code-lang' } as const;
+const PREFS = { theme: 'study-hub-theme', codeLang: 'study-hub-code-lang', path: 'study-hub-path' } as const;
 
 const safe = <T,>(f: () => T, fallback: T): T => { try { return f(); } catch { return fallback; } };
 const get = (k: string) => safe(() => localStorage.getItem(k), null);

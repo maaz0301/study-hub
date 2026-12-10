@@ -460,48 +460,8 @@ body {
 .prose-x details.reveal pre.code-block { overflow-x: auto; }
 
 /* ================= home page: livelier ================= */
-.rot-word { display: inline-block; animation: rotIn .55s cubic-bezier(.2,.8,.2,1) both; }
-@keyframes rotIn { from { opacity: 0; transform: translateY(.45em) scale(.96); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
 .caret { color: var(--accent); animation: blink 1s steps(2, start) infinite; }
 @keyframes blink { to { visibility: hidden; } }
-
-.floaters { position: absolute; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
-.floaters span {
-  position: absolute; font-size: 28px; opacity: .55; filter: drop-shadow(0 8px 18px color-mix(in oklab, var(--brand) 40%, transparent));
-  animation: floaty 7s ease-in-out infinite;
-}
-@keyframes floaty { 0%, 100% { transform: translateY(0) rotate(-6deg); } 50% { transform: translateY(-16px) rotate(6deg); } }
-@media (max-width: 1023px) { .floaters { display: none; } }
-section > div[style*="position: relative"], .floaters + div { z-index: 1; }
-
-/* topic ticker */
-.marquee {
-  position: relative; overflow: hidden; margin: 8px 0 26px; padding: 6px 0;
-  -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
-  mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
-}
-.marquee-track { display: flex; gap: 12px; width: max-content; animation: marq 55s linear infinite; }
-.marquee:hover .marquee-track { animation-play-state: paused; }
-@keyframes marq { to { transform: translateX(calc(-50% - 6px)); } }
-.marquee-chip {
-  display: inline-flex; align-items: center; gap: 8px; padding: 8px 16px; border-radius: 999px; font-weight: 650; font-size: 14px; white-space: nowrap;
-  background: color-mix(in oklab, var(--accent) 10%, var(--panel)); border: 1px solid color-mix(in oklab, var(--accent) 35%, var(--border));
-  transition: transform .15s, border-color .15s, background .15s;
-}
-.marquee-chip:hover { transform: translateY(-2px); border-color: var(--accent); background: color-mix(in oklab, var(--accent) 22%, var(--panel)); }
-
-/* stats */
-.stat-strip { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin-bottom: 48px; }
-.stat-tile {
-  position: relative; overflow: hidden; padding: 18px 18px 16px; border-radius: 20px; border: 1px solid color-mix(in oklab, var(--accent) 30%, var(--border));
-  background: linear-gradient(150deg, color-mix(in oklab, var(--accent) 14%, var(--panel)), var(--panel) 70%); box-shadow: var(--shadow);
-  transition: transform .2s ease, box-shadow .2s;
-}
-.stat-tile:hover { transform: translateY(-4px); box-shadow: var(--shadow-lg); }
-.stat-tile::after { content: ""; position: absolute; right: -30px; top: -30px; width: 90px; height: 90px; border-radius: 50%; background: radial-gradient(circle, color-mix(in oklab, var(--accent) 35%, transparent), transparent 70%); }
-.stat-ico { font-size: 22px; }
-.stat-num { font-size: 34px; font-weight: 850; letter-spacing: -.03em; line-height: 1.1; margin-top: 6px; font-variant-numeric: tabular-nums; color: color-mix(in oklab, var(--accent) 70%, var(--text)); }
-.stat-label { font-size: 13px; color: var(--muted); font-weight: 600; margin-top: 2px; }
 
 /* try it now */
 .try-grid { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); }
@@ -527,7 +487,7 @@ section > div[style*="position: relative"], .floaters + div { z-index: 1; }
 .try-prompt { color: var(--accent); font-weight: 800; }
 
 @media (prefers-reduced-motion: reduce) {
-  .floaters span, .marquee-track, .rot-word, .try-card { animation: none !important; }
+  .try-card { animation: none !important; }
   .caret { animation: none; }
 }
 
@@ -564,7 +524,8 @@ section > div[style*="position: relative"], .floaters + div { z-index: 1; }
 
 /* ================= footer, back-to-top, page entrance ================= */
 main { animation: pageIn .4s cubic-bezier(.2,.8,.2,1) both; }
-@keyframes pageIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+/* no fade from opacity 0: invisible text does not count as painted, so a fade delays Largest Contentful Paint (Step 5) */
+@keyframes pageIn { from { transform: translateY(8px); } to { transform: none; } }
 .site-foot {
   display: flex; flex-wrap: wrap; gap: 18px 32px; align-items: center; justify-content: space-between; padding: 20px 22px; border-radius: 20px;
   border: 1px solid var(--border); background: linear-gradient(120deg, color-mix(in oklab, var(--brand) 10%, var(--panel)), var(--panel) 60%);
@@ -670,21 +631,6 @@ li[data-done="true"] > .pg-check { background: var(--brand); border-color: var(-
 
 .pg-avatar { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 14px; color: white; background: linear-gradient(135deg, var(--brand), var(--brand-2)); }
 
-/* ================= Learning path roadmap ================= */
-.road { list-style: none; margin: 0; padding: 0 0 0 28px; position: relative; display: grid; gap: 22px; }
-.road::before { content: ''; position: absolute; left: 13px; top: 14px; bottom: 14px; width: 3px; border-radius: 3px; background: linear-gradient(180deg, var(--brand), var(--brand-2)); opacity: .55; }
-.road-stage { position: relative; }
-.road-dot { position: absolute; left: -28px; top: -1px; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 13px; color: white; background: linear-gradient(135deg, var(--brand), var(--brand-2)); box-shadow: 0 0 0 5px var(--bg); }
-.road-head { margin: 0 0 10px 12px; font-size: 15px; }
-.road-row { display: flex; flex-wrap: wrap; gap: 10px 0; align-items: stretch; }
-.road-item { display: flex; align-items: center; flex: 1 1 280px; min-width: 0; }
-.road-card { display: flex; gap: 12px; padding: 14px; align-items: flex-start; flex: 1; min-width: 0; height: 100%; }
-.road-arrow { flex: 0 0 34px; text-align: center; color: var(--brand); font-size: 20px; font-weight: 800; }
-@media (max-width: 760px) { .road-arrow { display: none; } .road-item { flex-basis: 100%; } }
-.road-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 0 0 12px; }
-.road-tab { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 999px; border: 1.5px solid var(--border); background: var(--panel); color: var(--text); font: inherit; font-weight: 750; font-size: 14.5px; cursor: pointer; transition: transform .12s, background .15s, border-color .15s; }
-.road-tab:hover { transform: translateY(-1px); border-color: var(--brand); }
-.road-tab[data-on='true'] { color: white; border-color: transparent; background: linear-gradient(120deg, var(--brand), var(--brand-2)); box-shadow: 0 10px 22px -12px var(--brand); }
 
 /* ================= LeetCode simple view ================= */
 .simple-box { border-radius: 14px; padding: 14px 16px; border: 1.5px solid color-mix(in oklab, #22c55e 40%, var(--border)); background: color-mix(in oklab, #22c55e 9%, var(--panel)); }
@@ -763,7 +709,7 @@ body::before {
     radial-gradient(45% 55% at 12% 8%, var(--glow-1), transparent 70%),
     radial-gradient(40% 50% at 92% 4%, var(--glow-2), transparent 70%),
     radial-gradient(35% 45% at 60% 100%, var(--glow-2), transparent 70%);
-  height: 100vh; inset: 0; filter: blur(20px);
+  height: 100vh; inset: 0; /* no filter: blur here, a full-screen blur is slow to paint on phones and delayed first paint (Step 5) */
 }
 h1, h2, h3, .tut-title, .ov-head { font-family: var(--font-display), var(--font-sans), system-ui, sans-serif; }
 .gradient-text { background: linear-gradient(100deg, var(--brand), var(--brand-2) 55%, var(--brand-3)); -webkit-background-clip: text; background-clip: text; color: transparent; }
@@ -810,21 +756,13 @@ h1, h2, h3, .tut-title, .ov-head { font-family: var(--font-display), var(--font-
 .mega { border-radius: var(--radius); }
 
 /* ---------- home ---------- */
-.stat-tile, .try-card { border-radius: var(--radius); border-color: var(--glass-line);
+.try-card { border-radius: var(--radius); border-color: var(--glass-line);
   background: linear-gradient(160deg, color-mix(in oklab, var(--accent) 12%, transparent), transparent 65%), linear-gradient(180deg, var(--glass-hi), transparent 60%), var(--panel); }
 .try-go { color: #fff; }
-.marquee-chip { background: var(--glass); border-color: var(--glass-line); }
-.marquee-chip:hover { border-color: var(--accent); }
-.road-tab { border-color: var(--glass-line); background: var(--glass); }
-.road-tab[data-on='true'] { background: var(--grad); color: var(--on-brand); box-shadow: 0 12px 26px -14px var(--brand); }
-.road-dot { background: var(--grad); color: var(--on-brand); }
-.road::before { background: linear-gradient(180deg, var(--brand), var(--brand-2)); }
-.road-arrow { color: var(--brand); }
 .site-foot { border-radius: var(--radius); border-color: var(--glass-line);
   background: linear-gradient(120deg, color-mix(in oklab, var(--brand) 10%, transparent), transparent 60%), var(--panel); }
 .scroll-top { border-radius: var(--radius-pill); background: var(--grad); color: var(--on-brand); }
 .pg-avatar { background: var(--grad); color: var(--on-brand); }
-.floaters span { filter: drop-shadow(0 8px 18px var(--glow-1)); }
 
 /* ---------- topic header and tabs ---------- */
 .topic-hero {
@@ -916,3 +854,54 @@ h1, h2, h3, .tut-title, .ov-head { font-family: var(--font-display), var(--font-
 @media (max-width: 560px) { .lesson-t { padding: 4px 10px 12px; } .lt-block { padding: 10px 10px 4px; } }
 /* lesson labels and links: a stronger mix toward the text colour keeps AA with light accents (yellow, lime) in light theme */
 .lt-label, .lt-prereq a, .lt-answer > summary { color: color-mix(in oklab, var(--accent) 48%, var(--text)); }
+
+/* ================= Step 5: home page ================= */
+.home-hero { padding: 44px 0 24px; max-width: 920px; }
+.home-title { font-size: clamp(32px, 5vw, 54px); line-height: 1.06; letter-spacing: -0.035em; font-weight: 850; margin: 0 0 12px; }
+.home-sub { font-size: 17px; line-height: 1.6; max-width: 680px; margin: 0 0 22px; }
+.home-stats { margin: 18px 0 0; font-size: 13px; color: var(--muted); }
+.home-block { margin-bottom: 40px; }
+.home-kicker { font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: color-mix(in oklab, var(--brand) 48%, var(--text)); }
+.home-h2 { margin: 4px 0 0; font-size: 24px; letter-spacing: -0.02em; font-weight: 800; }
+.page-title { margin: 0; font-size: clamp(28px, 4vw, 40px); font-weight: 850; letter-spacing: -0.03em; }
+.sub-title { margin: 0 0 12px; font-size: 18px; font-weight: 800; }
+.link { color: color-mix(in oklab, var(--brand) 48%, var(--text)); font-weight: 700; }
+.link:hover { text-decoration: underline; }
+
+.path-chips { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.path-chip { display: inline-flex; align-items: center; gap: 7px; padding: 8px 14px; border-radius: 999px; font: inherit; font-weight: 700; font-size: 14px;
+  border: 1.5px solid var(--glass-line); background: var(--glass); color: var(--text); cursor: pointer; transition: transform .12s, border-color .15s; }
+.path-chip:hover { transform: translateY(-1px); border-color: var(--brand); }
+.path-chip[aria-checked='true'] { background: var(--grad); color: var(--on-brand); border-color: transparent; box-shadow: 0 12px 26px -14px var(--brand); }
+.path-chip:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+.path-blurb { margin: 0 0 12px; font-size: 14.5px; }
+.path-steps { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; counter-reset: s; }
+.path-steps li { flex: 1 1 200px; min-width: 0; }
+.path-step { display: flex; align-items: center; gap: 10px; height: 100%; padding: 9px 10px 9px 12px; border-radius: 14px; border: 1px solid var(--glass-line);
+  background: linear-gradient(160deg, color-mix(in oklab, var(--accent) 10%, transparent), transparent 70%), var(--panel); transition: border-color .15s, transform .12s; }
+.path-step:hover { border-color: var(--accent); transform: translateY(-1px); }
+.path-n { width: 22px; height: 22px; border-radius: 50%; flex-shrink: 0; display: grid; place-items: center; font-size: 12px; font-weight: 800; background: var(--grad); color: var(--on-brand); }
+.path-t { flex: 1; min-width: 0; font-weight: 650; font-size: 14px; line-height: 1.3; }
+.path-go { margin-top: 16px; padding: 12px 22px; font-size: 15px; }
+
+.teaser { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); }
+.teaser-card { display: flex; gap: 12px; padding: 14px 16px; align-items: flex-start; }
+.teaser-card b { display: block; font-size: 15px; }
+.teaser-card .muted { display: block; font-size: 13.5px; line-height: 1.45; margin-top: 2px; }
+.teaser-emoji { font-size: 24px; line-height: 1; }
+
+/* groups flow into columns so small groups do not each take a full row */
+.topic-cols { display: grid; gap: 4px 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); align-items: start; }
+.topic-group { margin-bottom: 14px; min-width: 0; }
+.topic-group > summary { list-style: none; cursor: pointer; display: flex; align-items: baseline; gap: 10px; padding: 6px 2px 10px; font-weight: 800; font-size: 16px; }
+.topic-group > summary::-webkit-details-marker { display: none; }
+.topic-group > summary::before { content: '▸'; color: var(--brand); transition: transform .15s; display: inline-block; }
+.topic-group[open] > summary::before { transform: rotate(90deg); }
+.topic-group > summary .faint { font-size: 13px; font-weight: 600; }
+.topic-grid { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); }
+.topic-card { display: flex; gap: 12px; align-items: center; padding: 12px 14px; }
+.topic-emoji { font-size: 22px; width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; flex-shrink: 0; }
+.topic-name { display: flex; gap: 8px; align-items: center; font-size: 15px; line-height: 1.3; }
+.topic-sub { display: block; font-size: 13px; line-height: 1.4; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.topic-meta { display: block; font-size: 12px; margin-top: 3px; }
+.new-pill { font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; padding: 1px 7px; border-radius: 99px; background: var(--grad); color: var(--on-brand); }
