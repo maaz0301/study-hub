@@ -4,7 +4,8 @@ import { getDb } from '@/lib/server-db';
 export const dynamic = 'force-dynamic';
 
 const ID = /^[0-9a-f-]{36}$/;
-const KEY = /^[a-z0-9-]{1,40}:\d{1,4}$/;
+// "topic:n" for tutorial lessons, "topic:part/section" for other sections (Step 4)
+const KEY = /^[a-z0-9-]{1,40}:(\d{1,4}|[a-z0-9-]{1,80}\/[a-z0-9-]{1,120})$/;
 type Doc = { _id: string; done: string[]; updatedAt: Date };
 
 /** Logged-in users are stored under their account, anonymous visitors under their device code. */
@@ -13,7 +14,7 @@ async function owner(device: unknown) {
   if (uid) return `u:${uid}`;
   return typeof device === 'string' && ID.test(device) ? `d:${device}` : null;
 }
-const clean = (v: unknown) => (Array.isArray(v) ? v.filter((k): k is string => typeof k === 'string' && KEY.test(k)).slice(0, 500) : []);
+const clean = (v: unknown) => (Array.isArray(v) ? v.filter((k): k is string => typeof k === 'string' && KEY.test(k)).slice(0, 3000) : []);
 
 export async function GET(req: Request) {
   const id = await owner(new URL(req.url).searchParams.get('device'));

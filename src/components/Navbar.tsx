@@ -1,4 +1,5 @@
 'use client';
+import { setPref } from '@/lib/storage';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
@@ -65,7 +66,7 @@ export function Navbar({ topics }: { topics: T[] }) {
     const dark = (theme || document.documentElement.dataset.theme) !== 'light';
     const next = dark ? 'light' : 'dark';
     document.documentElement.dataset.theme = next;
-    try { localStorage.setItem('study-hub-theme', next); } catch {}
+    setPref('theme', next);
     setTheme(next);
   };
 

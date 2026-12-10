@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
 import { getIndex, getTopic } from '@/lib/content';
 import { PartReader } from '@/components/PartReader';
+import { PartRing } from '@/components/ProgressUI';
 
 export function generateStaticParams() {
   return getIndex().flatMap((t) => t.partList.map((p) => ({ slug: t.slug, part: p.id })));
@@ -63,9 +64,12 @@ export default async function PartPage({ params }: { params: Promise<{ slug: str
           <span className="badge">Part {idx + 1} of {topic.parts.length}</span>
           <span className="faint" style={{ fontSize: 13 }}>{p.sections.length} sections</span>
         </div>
-        <h2 style={{ margin: '6px 0 16px', fontSize: 'clamp(22px, 3vw, 28px)', fontWeight: 800, letterSpacing: '-0.02em' }}>{p.title}</h2>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, margin: '6px 0 16px' }}>
+          <h2 style={{ margin: 0, flex: 1, fontSize: 'clamp(22px, 3vw, 28px)', fontWeight: 800, letterSpacing: '-0.02em' }}>{p.title}</h2>
+          <PartRing slug={slug} part={p.id} total={p.sections.length} lessons={p.sections.some((s) => s.lesson) ? [Math.min(...p.sections.filter((s) => s.n).map((s) => s.n!)), Math.max(...p.sections.filter((s) => s.n).map((s) => s.n!))] : undefined} size={44} />
+        </div>
 
-        <PartReader slug={slug} partId={p.id} sections={p.sections} layout={topic.layout} />
+        <PartReader slug={slug} partId={p.id} sections={p.sections} layout={topic.layout} topicTitle={topic.title} nextPart={next ? { title: next.title, href: `/topics/${slug}/${next.id}` } : undefined} />
 
         <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, marginTop: 28, flexWrap: 'wrap' }}>
           {prev ? <Link className="btn" href={`/topics/${slug}/${prev.id}`}>← {prev.title}</Link> : <span />}
