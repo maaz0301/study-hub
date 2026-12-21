@@ -92,3 +92,152 @@ Terminate **HTTPS**, authenticate with **OAuth2/JWT** (`OAuth2PasswordBearer`, s
 ## How do you deploy a FastAPI app in production?
 
 Run it with **Uvicorn** behind **Gunicorn** (`gunicorn -k uvicorn.workers.UvicornWorker`) or Uvicorn workers, in a **Docker** container, behind a reverse proxy (Nginx/Traefik/cloud load balancer) that handles TLS. Add health endpoints, structured logging, metrics (Prometheus), graceful shutdown, a CI pipeline (lint, tests, build image), and a rollout strategy (rolling or blue-green). Size workers to CPU cores and keep the app stateless.
+
+## GET, POST, PUT, PATCH and DELETE: where do you use each?
+
+- **GET** reads data. It is **safe** (no side effects) and **idempotent**, so it can be cached and retried. Never use it to change state, and keep secrets out of the URL.
+- **POST** creates a resource or triggers an action (`POST /chat`, `POST /documents`). It is **not idempotent**: sending it twice can create two things, so use an **idempotency key** for payments or long jobs.
+- **PUT** **replaces** a whole resource at a known URL. It is idempotent: sending the same body twice leaves the same result.
+- **PATCH** changes **part** of a resource (only the fields you send).
+- **DELETE** removes a resource. It is idempotent: deleting something already gone should still end in "not there".
+
+For a GenAI API: `POST /v1/chat` (a prompt is an action with a body, and it can be long), `GET /v1/conversations/{id}`, `PATCH /v1/conversations/{id}` to rename, `DELETE /v1/documents/{id}` to remove a document and its embeddings.
+
+## FastAPI vs Flask: key differences and when do you pick which?
+
+| | **FastAPI** | **Flask** |
+|---|---|---|
+| Interface | ASGI, `async def` first | WSGI, synchronous (async support is limited) |
+| Validation | Built in, from type hints and Pydantic | Add-ons (Marshmallow, Pydantic by hand) |
+| API docs | OpenAPI and Swagger UI generated automatically | Add-ons (Flask-RESTX, flasgger) |
+| Dependency injection | `Depends`, built in | Not built in; use extensions or plain code |
+| Server | Uvicorn (often under Gunicorn) | Gunicorn or Waitress |
+| Maturity | Newer, fast-growing | Very mature, huge extension list |
+
+Pick **FastAPI** for new JSON APIs, ML/LLM serving, streaming (SSE, WebSockets) and many concurrent I/O-bound calls (LLM providers, vector DBs). Pick **Flask** for small services, server-rendered pages, or when the team already has a Flask codebase. In an interview, add the caveat: `async` only helps if the code inside **awaits** non-blocking I/O. A blocking call inside `async def` freezes the event loop for every request.
+
+## How do Python decorators work internally, and how do you write a custom one?
+
+A decorator is a function that takes a function and returns a (usually wrapped) function. This:
+
+```python
+@timed
+def f(): ...
+```
+
+is exactly `f = timed(f)`. Because functions are **first-class objects** and the wrapper keeps the original in a **closure**, the wrapper can run code before and after the call.
+
+```python
+import functools, time
+
+def timed(fn):
+    @functools.wraps(fn)                  # keep fn.__name__, __doc__, signature
+    def wrapper(*args, **kwargs):
+        start = time.perf_counter()
+        try:
+            return fn(*args, **kwargs)
+        finally:
+            print(f"{fn.__name__} took {time.perf_counter() - start:.3f}s")
+    return wrapper
+
+# a decorator with arguments needs one more layer
+def retry(times=3):
+    def decorate(fn):
+        @functools.wraps(fn)
+        def wrapper(*args, **kwargs):
+            for attempt in range(times):
+                try:
+                    return fn(*args, **kwargs)
+                except Exception:
+                    if attempt == times - 1:
+                        raise
+        return wrapper
+    return decorate
+
+@retry(times=3)
+def call_llm(prompt): ...
+```
+
+Say why `functools.wraps` matters: without it the function's name and docstring are lost, which breaks debugging, logging and FastAPI's route introspection. For `async def` functions, make the wrapper `async` and `await` the call. FastAPI's `@app.get(...)` is itself a decorator that **registers** the function and returns it unchanged.
+
+## How do you manage API keys and credentials securely in production?
+
+- **Never** commit secrets or bake them into images. Keep `.env` files out of git (`.gitignore`) and scan history with a tool like gitleaks.
+- Store them in a **secrets manager** (AWS Secrets Manager, GCP Secret Manager, Azure Key Vault, HashiCorp Vault) or the platform's encrypted environment variables, and load them at startup with `pydantic-settings`.
+- Give each service its **own key** with the **least privilege**, a spending cap and a usage alert, so a leak is small and you can see who used what.
+- Prefer **workload identity** (IAM roles, managed identity) over long-lived keys wherever the provider supports it.
+- **Rotate** keys on a schedule and immediately after a leak or when someone leaves. Support two active keys during rotation.
+- Keep the LLM provider key **server-side only**. Never ship it to a browser or mobile app; call your own backend, which checks who the user is first.
+- Never log keys, full prompts with personal data, or request headers. Mask secrets in logs and error messages.
+
+## How do you handle authentication and authorization for a GenAI-powered API?
+
+**Authentication** (who are you?): OAuth2/OIDC with short-lived **JWT access tokens** for users, and **API keys** (stored hashed, scoped, revocable) for machine clients. Terminate TLS and validate the token signature, expiry and audience on every request, with a FastAPI dependency.
+
+**Authorization** (what may you do?): check **roles or scopes** per route, and check **ownership** per object: a user may only read their own conversations and documents.
+
+What is different for GenAI:
+
+- **Retrieval must be filtered by permission.** Store the tenant or ACL as metadata on every chunk and filter in the **vector query itself**. Filtering after the answer is generated is too late, because the model has already seen the text.
+- **Rate limit and cap tokens per user and per plan.** One user can otherwise burn your LLM budget. Also cap prompt size and `max_tokens`.
+- **Prompt injection:** treat retrieved text and tool output as untrusted data. Give agents **least-privilege tools**, and ask a human to approve risky actions (send, delete, pay).
+- **Audit logging:** record who asked what, which documents were used and which tools ran, without storing secrets or needless personal data.
+
+```python
+async def current_user(token: str = Depends(oauth2_scheme)) -> User:
+    return verify_jwt(token)  # checks signature, expiry, audience
+
+@app.post("/v1/chat")
+async def chat(req: ChatRequest, user: User = Depends(current_user)):
+    docs = await vector_db.search(req.query, filter={"tenant_id": user.tenant_id})
+    return await answer(req.query, docs)
+```
+
+## Design a resume-matching system: parse resumes and job descriptions, find skills, score and rank candidates
+
+**1. Ingest.** Upload resumes (PDF/DOCX) and job descriptions. Extract text (`pdfplumber`, `python-docx`, or an OCR step for scans). Store the raw file in object storage and the structured record in Postgres.
+
+**2. Parse into structure.** Use an LLM with **structured output** (a Pydantic schema) to pull out skills, years of experience per skill, titles, education, location and certifications. Normalise skills with a taxonomy and synonyms ("JS" = "JavaScript"). Do the same for each JD, splitting **must-have** from **nice-to-have**.
+
+**3. Embed.** Embed the resume sections and the JD, and store the vectors (pgvector, Qdrant, Pinecone) with metadata: candidate id, location, years of experience, and consent.
+
+**4. Retrieve.** Apply **hard filters** first (location, work authorisation, minimum experience), then fetch the top 50 to 200 candidates by **semantic similarity**. Combine with keyword/BM25 search for exact terms ("Kubernetes") using hybrid search.
+
+**5. Score.** Compute an explainable score, for example:
+
+```python
+score = (
+    0.5 * must_have_coverage     # fraction of required skills present
+  + 0.2 * semantic_similarity    # embedding match of experience to the JD
+  + 0.2 * experience_fit         # years vs the requirement
+  + 0.1 * nice_to_have_coverage
+)
+```
+
+**6. Re-rank and explain.** Send only the top 10 to 20 to a cross-encoder or an LLM that returns a short, evidence-based reason for each ("5 years of FastAPI, led an LLM project"). Keep the reasons tied to text in the resume.
+
+**7. Serve and operate.** A FastAPI API with background workers for parsing (it is slow), caching, and a recruiter UI. Evaluate with a labelled set of resume–JD pairs (precision@k, nDCG) and recruiter feedback.
+
+**Risks to name:** **bias** (never score on name, gender, age or photo; remove them before scoring, and audit outcomes by group), **privacy** (consent, retention limits, access control, encryption), and **human in the loop** (the system ranks and explains, a person decides). Many regions regulate automated hiring decisions.
+
+## How do you remove duplicates from a list while preserving order in Python?
+
+```python
+items = [3, 1, 3, 2, 1]
+unique = list(dict.fromkeys(items))   # [3, 1, 2]
+```
+
+`dict` keys are unique and keep **insertion order** (guaranteed since Python 3.7), so this is O(n) and keeps the first occurrence. It needs hashable items. The explicit version:
+
+```python
+def dedupe(seq):
+    seen = set()
+    out = []
+    for x in seq:
+        if x not in seen:
+            seen.add(x)
+            out.append(x)
+    return out
+```
+
+For **unhashable** items such as dicts, dedupe by a key: keep a `seen` set of `item["id"]`. Don't use `list(set(items))`: it loses the order. A nested `if x not in out` loop keeps order but is O(n²). Mention that `set` membership checks are O(1) on average.
