@@ -93,3 +93,17 @@ If you switch the **embedding model**, vectors from different models cannot be m
 - **End to end:** an LLM judge calibrated against human labels, plus online signals (thumbs, escalations, follow-up rate), latency and cost per answer.
 
 Run the evaluation in CI for every change to chunking, embeddings, prompts or models, so a regression shows up before release.
+
+## Your RAG pipeline splits PDFs into 500-token chunks, and questions about tables return wrong numbers. Why, and how do you redesign ingestion?
+
+**Why it fails.** A fixed-size splitter counts tokens and ignores layout. It cuts a table **in the middle of a row**, and it separates the **header** ("Region", "Q3 revenue") from the numbers. A chunk that holds only `4.2M | 3.8M | 5.1M` has no meaning, so retrieval finds the wrong chunk and the model fills the gap with a guess. Flattened PDF text also mixes up the order of cells and columns.
+
+**How to redesign it:**
+1. **Parse with the layout in mind.** Use a layout-aware parser (Docling, Unstructured, or a cloud document-AI service) that detects tables, headings and figures, and gives you tables as structured rows (Markdown, HTML or JSON), not a stream of text.
+2. **Keep each table whole.** Make one chunk per table, with its **title, caption, page number and column headers**. If it is too big, split by **row groups** and **repeat the header and title** in every piece.
+3. **Index two forms.** Embed a short **natural-language summary** of the table ("Quarterly revenue by region, FY2025") for retrieval, and store the **exact table** to put in the prompt for generation. Summaries match questions well, and the exact table avoids copying errors.
+4. **For heavily numeric data, use SQL.** Load the table into a database (or DataFrame) and let the model write a **text-to-SQL** query that runs against it. Databases are exact for sums, filters and comparisons, and a language model is not. Run it with a **read-only** account, check the query, and show the numbers it returned.
+5. **Check the numbers.** Add a **grounding check**: every number in the answer must appear in the retrieved table (or the query result), and if not, retry or say "I can't find that".
+6. **Measure it.** Build a **table-specific question set** (lookups, comparisons, totals, "which region had the highest...") with known answers and track **exact-match accuracy** and retrieval recall for it, separate from your general RAG score. Run it in CI whenever the parser, chunking or prompt changes.
+
+The same idea applies to charts and forms: parse by structure, keep the context with the data, and verify the output.
