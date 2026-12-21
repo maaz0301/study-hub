@@ -54,3 +54,42 @@ They read **tokens** (word pieces), not letters, so "strawberry" may be 2–3 ch
 ## How do you evaluate a RAG system end to end?
 
 Measure the **retriever** (recall@k, MRR, nDCG: is the right passage in the top results?) and the **generator** (faithfulness: is every claim supported by the context; answer relevance; completeness) separately, so you know which part to fix. Use a golden dataset, automated metrics (RAGAS-style) plus an LLM judge calibrated against human labels, and online signals (thumbs, escalations). Run it in CI for every change to chunking, embeddings, prompts or models.
+
+## A document changes after it is in the vector DB: how do you update its embeddings and remove stale chunks?
+
+The danger is **leaving old chunks behind**: the retriever then returns text that no longer exists, and the model answers from it. Treat each document as a set of chunks that you **replace as a unit**.
+
+1. **Give every chunk metadata:** `doc_id`, `doc_version` (or a content hash), `chunk_index` and `source`. Make chunk ids deterministic, for example `hash(doc_id + chunk_text)`.
+2. **Detect the change.** Keep a record of each document's content hash and `updated_at` in a normal database. On a webhook, a change feed or a nightly sync, compare hashes and skip documents that did not change.
+3. **Re-chunk and re-embed** the new version. For efficiency, only embed chunks whose hash is new and reuse unchanged ones.
+4. **Replace safely.** Write the new chunks first, then delete the old ones, so users never see a gap:
+
+```python
+new_version = doc.version + 1
+vector_db.upsert(chunks_with(doc_id=doc.id, version=new_version))
+vector_db.delete(filter={"doc_id": doc.id, "version": {"$lt": new_version}})
+```
+
+5. **Handle deletes.** When a document is removed or access is revoked, delete every chunk with that `doc_id` (**tombstone** first if your store is eventually consistent), and purge any caches that held answers from it.
+6. **Check it worked.** Count chunks per document, run a periodic job that finds `doc_id`s no longer in the source of truth, and add a test that edits a fact and checks that the old answer disappears.
+
+If you switch the **embedding model**, vectors from different models cannot be mixed. Re-embed into a new index and swap over (blue/green).
+
+## Describe the full RAG pipeline, from ingestion to answer, and how you evaluate it
+
+**Ingestion (offline):** load sources, **parse** and clean (tables, headers, OCR), **chunk** (by structure, with some overlap), attach **metadata** (source, version, permissions), **embed**, and store in a **vector DB** (plus a keyword index for hybrid search).
+
+**Query (online):**
+1. **Understand the query:** rewrite it using the chat history, or expand it into sub-questions.
+2. **Retrieve:** vector search plus BM25, with **metadata and permission filters**.
+3. **Re-rank:** a cross-encoder keeps the best 5 to 10 passages.
+4. **Build the prompt:** instructions, the retrieved passages with ids, and the question. Tell the model to answer only from the context and to say when it does not know.
+5. **Generate** (stream the tokens) and attach **citations** to the passages used.
+6. **Guard and log:** check the output (grounding, safety, personal data) and trace every step.
+
+**Evaluate each part separately:**
+- **Retrieval:** recall@k, MRR and nDCG on a golden set of questions with known source passages.
+- **Generation:** **faithfulness** (is every claim supported by the context?), answer relevance, completeness, and correct "I don't know" answers.
+- **End to end:** an LLM judge calibrated against human labels, plus online signals (thumbs, escalations, follow-up rate), latency and cost per answer.
+
+Run the evaluation in CI for every change to chunking, embeddings, prompts or models, so a regression shows up before release.

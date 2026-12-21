@@ -43,3 +43,36 @@ A **retriever** takes a query and returns **documents** (usually from a vector s
 ## How do you add guardrails and approval to an agent in LangGraph?
 
 Put checks in the graph: a **validation node** before tool execution (allow-listed tools, schema and range checks), an **`interrupt()`** node for human approval of sensitive tools (it pauses and checkpoints the run), an **output check** node (groundedness, format, PII) before replying, and **budgets** (`recursion_limit`, token and cost limits). Keep approval requests specific ("Refund $79 to order 1234?") and record decisions for audit.
+
+## LangChain vs LangGraph: when does LangGraph win?
+
+**LangChain** gives you the building blocks: model wrappers, prompts, tools, retrievers and output parsers, plus a quick way to create an agent. **LangGraph** is the **runtime** for the control flow: you describe the app as a **graph** of nodes (steps) and edges (what runs next) over a shared, typed **state**.
+
+LangGraph wins when you need:
+- **Explicit control flow:** branches, loops, retries, a "critic then revise" cycle, or several agents handing work to each other, instead of whatever a single agent loop decides.
+- **Durable state:** a **checkpointer** saves state after each step, so a run survives a crash, can be resumed or replayed, and keeps a conversation per `thread_id`.
+- **Human in the loop:** `interrupt()` pauses before a risky step (send, pay, delete) and resumes later with approval or edits.
+- **Streaming and observability** of each node, and **parallel** branches that merge their results.
+- **Long-running, production workflows** where you must test and reason about every step.
+
+Stay with plain LangChain (or no framework) for a **simple chain** or a single RAG call: fixed steps, no loops, no pause. A graph adds structure you do not need there. They also work together: LangGraph nodes can call LangChain models, tools and retrievers.
+
+## How would you design an agentic AI application? LangGraph, CrewAI or something else, and why?
+
+**Start from the problem, not the framework.** Use a plain workflow (a fixed chain of steps) when the path is known. Add an agent only where the model must **decide** the next step, and keep that part small.
+
+**Design steps:**
+1. **Define the job and the limits:** what the agent may do, what it must never do, and what "done" means.
+2. **Tools:** a few well-described, typed tools with narrow permissions. Read tools run freely; **write tools need approval**.
+3. **State and memory:** short-term state per run, long-term memory in a store, scoped per user.
+4. **Control flow:** a router or planner, worker steps, a verifier or critic, and **hard limits** (max steps, max cost, timeouts).
+5. **Reliability:** retries with backoff, idempotent tools, checkpoints, and a safe fallback.
+6. **Safety:** treat retrieved text and tool results as untrusted (prompt injection), validate tool arguments, and add guardrails and human approval.
+7. **Evaluate and observe:** traces for every step, a test set of tasks with expected outcomes, cost and latency tracking.
+
+**Choosing a framework:**
+- **LangGraph:** my default for **production** when I need explicit control, durable state, human approval and streaming.
+- **CrewAI:** quick to set up **role-based** multi-agent crews ("researcher", "writer") for prototypes and content workflows, with less control of the exact flow.
+- **Other options:** the OpenAI Agents SDK or the Claude Agent SDK for provider-native agents with built-in tool loops; AutoGen or Microsoft Agent Framework for conversational multi-agent setups; or **no framework** for a small single agent.
+
+A strong answer ends with the trade-off: fewer agents and fewer steps are cheaper, faster and easier to debug, so add complexity only where the evaluation shows it helps.
