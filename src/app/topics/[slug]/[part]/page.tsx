@@ -60,6 +60,9 @@ export default async function PartPage({ params }: { params: Promise<{ slug: str
             ))}
           </nav>
         </details>
+        <nav aria-label="Breadcrumb" className="faint" style={{ fontSize: 13, marginBottom: 10 }}>
+          <Link href={`/topics/${slug}`} className="hover:underline">{topic.title}</Link> <span>›</span> <span>{p.title}</span>
+        </nav>
         <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap', marginBottom: 4 }}>
           <span className="badge">Part {idx + 1} of {topic.parts.length}</span>
           <span className="faint" style={{ fontSize: 13 }}>{p.sections.length} sections</span>
@@ -68,6 +71,15 @@ export default async function PartPage({ params }: { params: Promise<{ slug: str
           <h2 style={{ margin: 0, flex: 1, fontSize: 'clamp(22px, 3vw, 28px)', fontWeight: 800, letterSpacing: '-0.02em' }}>{p.title}</h2>
           <PartRing slug={slug} part={p.id} total={p.sections.length} lessons={p.sections.some((s) => s.lesson) ? [Math.min(...p.sections.filter((s) => s.n).map((s) => s.n!)), Math.max(...p.sections.filter((s) => s.n).map((s) => s.n!))] : undefined} size={44} />
         </div>
+
+        {p.sections.length > 3 && (
+          <details className="panel part-jump">
+            <summary>Jump to a section ({p.sections.length})</summary>
+            <ol>
+              {p.sections.map((x) => <li key={x.id}><a href={`#${x.id}`}>{x.title.replace(/^Lesson \d+:\s*/, '')}</a></li>)}
+            </ol>
+          </details>
+        )}
 
         <PartReader slug={slug} partId={p.id} sections={p.sections} layout={topic.layout} topicTitle={topic.title} nextPart={next ? { title: next.title, href: `/topics/${slug}/${next.id}` } : undefined} />
 

@@ -905,3 +905,16 @@ h1, h2, h3, .tut-title, .ov-head { font-family: var(--font-display), var(--font-
 .topic-sub { display: block; font-size: 13px; line-height: 1.4; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .topic-meta { display: block; font-size: 12px; margin-top: 3px; }
 .new-pill { font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; padding: 1px 7px; border-radius: 99px; background: var(--grad); color: var(--on-brand); }
+
+/* Step 6: topic and part pages */
+.topic-facts { margin: 14px 0 0; display: grid; gap: 8px; font-size: 13.5px; }
+.topic-facts > div { display: flex; gap: 10px; justify-content: space-between; border-top: 1px solid var(--border); padding-top: 8px; }
+.topic-facts dt { color: var(--faint); }
+.topic-facts dd { margin: 0; text-align: right; }
+.part-jump { margin-bottom: 14px; }
+.part-jump summary { padding: 10px 14px; cursor: pointer; font-weight: 650; font-size: 14px; }
+.part-jump ol { margin: 0; padding: 0 14px 12px 36px; display: grid; gap: 4px; font-size: 14px; columns: 1; }
+@media (min-width: 900px) { .part-jump ol { columns: 2; column-gap: 28px; } }
+.part-jump a { color: var(--muted); }
+.part-jump a:hover { color: var(--text); text-decoration: underline; }
+.part-jump li { break-inside: avoid; }
