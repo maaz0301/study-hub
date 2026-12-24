@@ -49,6 +49,34 @@
   ],
   "topics": [
     {
+      "id": "ai-engineer",
+      "title": "AI Engineer Basics",
+      "subtitle": "LLMs, APIs, prompting, RAG, agents and shipping, in small simple lessons",
+      "emoji": "🧠",
+      "accent": "#a855f7",
+      "group": "ai",
+      "level": "beginner",
+      "estimatedHours": 8,
+      "tags": [
+        "ai",
+        "llm",
+        "rag",
+        "agents",
+        "python",
+        "interview"
+      ],
+      "prerequisites": [],
+      "order": 5,
+      "status": "new",
+      "updatedAt": "2026-12-24",
+      "sources": [
+        {
+          "file": "ai-engineer.md"
+        }
+      ],
+      "about": "A beginner-friendly path to AI engineering in 44 short lessons: how LLMs work, calling an API, prompting, embeddings, RAG, tools and agents, serving with FastAPI, evaluation and interview practice. Written in December 2026 and checked against the official Claude API documentation; confirm model names and settings on the current docs before shipping."
+    },
+    {
       "id": "genai-rag",
       "title": "GenAI, RAG, Agents & Vector DBs",
       "subtitle": "225 interview questions in plain words, concepts, cheat sheets and code",
