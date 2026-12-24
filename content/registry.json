@@ -56,7 +56,7 @@
       "accent": "#a855f7",
       "group": "ai",
       "level": "beginner",
-      "estimatedHours": 8,
+      "estimatedHours": 11,
       "tags": [
         "ai",
         "llm",
@@ -68,13 +68,13 @@
       "prerequisites": [],
       "order": 5,
       "status": "new",
-      "updatedAt": "2026-12-24",
+      "updatedAt": "2026-12-25",
       "sources": [
         {
           "file": "ai-engineer.md"
         }
       ],
-      "about": "A beginner-friendly path to AI engineering in 44 short lessons: how LLMs work, calling an API, prompting, embeddings, RAG, tools and agents, serving with FastAPI, evaluation and interview practice. Written in December 2026 and checked against the official Claude API documentation; confirm model names and settings on the current docs before shipping."
+      "about": "A beginner-friendly path to AI engineering in 62 short lessons: how LLMs work, Python for AI, calling an API, prompting, images and batches, embeddings, RAG, tools and agents, LangGraph and pgvector, FastAPI, Docker and AWS, evaluation, interview practice and three mini projects. Written in December 2026 and checked against the official Claude API documentation; confirm model names and settings on the current docs before shipping."
     },
     {
       "id": "genai-rag",
