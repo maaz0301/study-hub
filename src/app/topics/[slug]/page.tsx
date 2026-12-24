@@ -4,6 +4,7 @@ import type { Metadata } from 'next';
 import { getIndex } from '@/lib/content';
 import { LABS } from '@/lib/labs';
 import { PartRing, ProgressBar, TopicRing } from '@/components/ProgressUI';
+import { TopicStart } from '@/components/TopicStart';
 
 const HUES = ['#8b5cf6', '#06b6d4', '#f59e0b', '#ec4899', '#10b981', '#3b82f6', '#ef4444', '#84cc16', '#f97316', '#14b8a6'];
 
@@ -18,6 +19,8 @@ export default async function TopicOverview({ params }: { params: Promise<{ slug
   const t = getIndex().find((x) => x.slug === slug);
   if (!t) notFound();
   const labs = LABS[slug] || [];
+  const all = getIndex();
+  const prereqs = (t.prerequisites || []).map((id) => all.find((x) => x.slug === id)).filter((x): x is NonNullable<typeof x> => !!x);
 
   return (
     <div style={{ display: 'grid', gap: 24 }} className="grid-cols-[minmax(0,1fr)] lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
@@ -68,7 +71,17 @@ export default async function TopicOverview({ params }: { params: Promise<{ slug
             <div style={{ fontWeight: 700 }}>📚 {t.stats.parts} parts · {t.stats.sections} sections</div>
           </div>
           {t.stats.questions > 0 && <div className="muted" style={{ fontSize: 13.5, marginTop: 2 }}>{t.stats.questions} questions to test yourself on</div>}
-          <Link href={`/topics/${slug}/${t.partList[0]?.id}`} className="btn btn-primary btn-sm" style={{ marginTop: 12 }}>Start reading →</Link>
+          <div style={{ marginTop: 12 }}>
+            <TopicStart slug={slug} parts={t.partList.map((p) => ({ id: p.id, title: p.title, count: p.count, lessons: p.lessons }))} total={t.stats.sections} hasQuiz={t.stats.questions >= 4 || !!t.hasQuiz} />
+          </div>
+          <dl className="topic-facts">
+            <div><dt>Level</dt><dd style={{ textTransform: 'capitalize' }}>{t.level}</dd></div>
+            {!!t.estimatedHours && <div><dt>Time</dt><dd>about {t.estimatedHours} hours</dd></div>}
+            {prereqs.length > 0 && (
+              <div><dt>Before you start</dt><dd>{prereqs.map((x, i) => <span key={x.slug}>{i > 0 && ', '}<Link href={`/topics/${x.slug}`} className="link">{x.title}</Link></span>)}</dd></div>
+            )}
+            {t.updatedAt && <div><dt>Updated</dt><dd>{new Date(t.updatedAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })}</dd></div>}
+          </dl>
         </div>
         <div className="panel" style={{ padding: 18 }}>
           <div style={{ fontWeight: 700, marginBottom: 10 }}>Practice</div>
