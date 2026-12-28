@@ -13,7 +13,7 @@ You only need basic Python (functions, lists, dictionaries) and a rough idea of 
 | If you have | Start with |
 |---|---|
 | One evening before an interview | Interview practice and Mini projects, then the self-check question at the end of each lesson |
-| A few days | How LLMs work through Tools and agents in order, then Serving with Python |
+| A few days | AI foundations through Tools and agents in order, then Serving with Python |
 | Time to build | All parts, then build the three Mini projects |
 
 | What changed recently | Where it is taught |
@@ -22,6 +22,10 @@ You only need basic Python (functions, lists, dictionaries) and a rough idea of 
 | Thinking depth is set with `effort` instead of a thinking budget | Prompting (Reasoning) |
 | JSON that follows your schema can be enforced with structured outputs | Prompting (Structured output) |
 | Tools can run on your side (your code) or the provider's side (server tools) | Tools and agents |
+
+# AI foundations
+
+A learning roadmap, machine learning basics, neural networks, how they learn, and transformers.
 
 # How LLMs work
 
