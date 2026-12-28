@@ -6,7 +6,7 @@ title: "RAG vs fine-tuning vs long context"
 level: intermediate
 tags: [ai-engineer]
 languages: [text]
-prerequisites: [ai-engineer-choosing-a-model]
+prerequisites: [ai-engineer-fine-tuning-basics]
 estimatedMinutes: 10
 updatedAt: 2026-12-24
 ---
