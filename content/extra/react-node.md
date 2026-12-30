@@ -58,3 +58,68 @@ N+1 happens when you load a list (1 query) and then run one extra query for each
 ## How do you make a POST endpoint idempotent?
 
 Clients send an **Idempotency-Key** header (a unique id). The server stores the key with the result (in Redis or a table with a unique constraint); if the same key arrives again it returns the **saved response** instead of repeating the action. This makes retries safe for payments, orders and emails. Combine with database unique constraints and a TTL for old keys.
+
+## How do you handle multiple promises at the same time?
+
+Use the **Promise combinators**. Each takes an array (or any iterable) of promises:
+
+- `Promise.all([a, b, c])`: runs them together, resolves with **all results in order**, and **rejects as soon as one rejects**. Use it when you need every result.
+- `Promise.allSettled([...])`: waits for **all** to finish and returns `{status, value | reason}` for each, so one failure does not hide the others.
+- `Promise.race([...])`: settles as soon as the **first** one settles (fulfilled or rejected). Good for timeouts.
+- `Promise.any([...])`: resolves with the **first fulfilled** promise and rejects only if all reject.
+
+```js
+const [user, orders] = await Promise.all([getUser(id), getOrders(id)]);   // run in parallel
+
+const results = await Promise.allSettled([a(), b(), c()]);
+const failed = results.filter((r) => r.status === 'rejected');
+
+const data = await Promise.race([fetchData(), timeout(3000)]);          // fail after 3 seconds
+```
+
+Starting them together matters: `await a(); await b();` runs them **one after another**. For very large lists, limit concurrency (batches or a pool) so you do not overload an API.
+
+## How do you clone an object or an array in JavaScript?
+
+A normal assignment (`const b = a`) copies the **reference**, not the data. To copy:
+
+- **Shallow copy** (copies the top level; nested objects are still shared): `{ ...obj }`, `Object.assign({}, obj)`, `[...arr]`, `arr.slice()`.
+- **Deep copy** (copies everything nested): `structuredClone(obj)`, which handles dates, maps, sets and circular references. `JSON.parse(JSON.stringify(obj))` is a quick option but **drops** functions, `undefined`, symbols and turns dates into strings, and fails on circular references.
+
+```js
+const a = { name: 'Sara', tags: ['js'] };
+const shallow = { ...a };
+shallow.tags.push('node');       // also changes a.tags (shared array)
+
+const deep = structuredClone(a);
+deep.tags.push('react');         // a.tags is unchanged
+```
+
+`structuredClone` cannot copy functions or class methods; for those, write a copy function or use a library.
+
+## How do you manage errors in JavaScript?
+
+- **`try / catch / finally`** handles synchronous errors and errors in `await`ed code. `finally` always runs (good for cleanup).
+- **Promises:** end chains with `.catch()`; with `async/await`, wrap `await` in `try/catch`. An unhandled rejection can crash a Node process, so listen for `unhandledRejection` only to log and exit.
+- **Throw real errors:** `throw new Error('message')` (not strings), because `Error` objects carry a **stack trace**. Create **custom errors** with `class NotFoundError extends Error` and check them with `instanceof`.
+- **Fail clearly:** validate input early, add context to messages, and never swallow errors with an empty `catch`.
+- **Browser and Node safety nets:** `window.onerror` / `unhandledrejection` events in the browser, `process.on('uncaughtException')` in Node. Use them for logging, not for continuing as if nothing happened.
+
+```js
+class NotFoundError extends Error {
+  constructor(what) { super(`${what} not found`); this.name = 'NotFoundError'; }
+}
+
+async function load(id) {
+  try {
+    const res = await fetch(`/api/items/${id}`);
+    if (!res.ok) throw new NotFoundError(`item ${id}`);
+    return await res.json();
+  } catch (err) {
+    if (err instanceof NotFoundError) return null;   // expected case
+    throw err;                                       // unexpected: let it bubble up
+  } finally {
+    hideSpinner();                                   // always runs
+  }
+}
+```
