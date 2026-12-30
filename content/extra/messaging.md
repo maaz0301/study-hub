@@ -35,3 +35,25 @@ Track **throughput** (messages in/out), **backlog and consumer lag**, **age of t
 ## What are poison messages and how do you deal with them?
 
 A **poison message** repeatedly fails processing (malformed data, a bug) and, if retried forever, **blocks** the queue or partition behind it. Handle by validating early, using **bounded retries with backoff**, then moving it to a **dead-letter queue** with the error and headers, alerting on DLQ size, and providing a tool to **inspect, fix and replay** messages. Never drop messages silently.
+
+## What is the CAP theorem, in plain words?
+
+In a distributed system, when the network **partitions** (some nodes cannot talk to others), you cannot have both:
+
+- **Consistency (C):** every read sees the latest write.
+- **Availability (A):** every request gets a (non-error) response.
+
+Partitions **will** happen, so the real choice during a partition is **CP** (refuse or delay some requests to stay correct) or **AP** (keep answering, possibly with stale data, and reconcile later).
+
+Examples: a bank balance or inventory count usually leans **CP**; a social feed, shopping-cart suggestions or "like" counts lean **AP** (eventual consistency). Many systems let you **tune it per operation** (for example quorum reads and writes). When there is no partition, the trade-off becomes **latency vs consistency** (the PACELC idea). In an interview, name the data and say which mistake costs more: a stale read or an unavailable service.
+
+## Is exactly-once delivery possible? What does Kafka actually guarantee?
+
+Across arbitrary systems, **true exactly-once delivery is not possible**: a message can be lost, or retried and received twice. What you can build is **exactly-once processing**: at-least-once delivery plus **idempotent handling**, so duplicates have no extra effect.
+
+Kafka provides exactly-once **inside Kafka**:
+- An **idempotent producer** (`enable.idempotence=true`) stops retries from writing duplicates.
+- **Transactions** (a `transactional.id`) let you write to several partitions and commit consumer offsets **atomically**.
+- Consumers read only committed data with `isolation.level=read_committed`.
+
+This covers "read from a topic, process, write to a topic". It does **not** cover side effects outside Kafka (sending an email, charging a card, writing to another database). For those, make the consumer **idempotent**: store a processed-message ID or a unique business key, use upserts, or use the **outbox pattern**.

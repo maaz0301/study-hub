@@ -123,3 +123,32 @@ async function load(id) {
   }
 }
 ```
+
+## What is the difference between OAuth 2.0, OpenID Connect and JWT?
+
+They solve different problems and are often confused:
+
+- **OAuth 2.0** is about **authorisation**: letting an app act on a user's behalf **without getting their password**. The result is an **access token** with limited scopes ("read your calendar").
+- **OpenID Connect (OIDC)** is a layer on top of OAuth 2.0 for **authentication** (who is the user?). It adds an **ID token** and a standard user-info endpoint. "Sign in with Google" is OIDC.
+- **JWT (JSON Web Token)** is just a **token format**: signed JSON (header, payload, signature). OIDC ID tokens are JWTs, and access tokens are often JWTs too, but they do not have to be.
+
+For browser and mobile apps, use the **authorisation code flow with PKCE**: the app redirects to the login page, receives a short-lived **code**, and exchanges it (with a secret "code verifier") for tokens, so a stolen code is useless. Do not use the old implicit flow. Always validate a JWT's **signature, issuer, audience and expiry**, keep access tokens short-lived, and store refresh tokens carefully (for example in an HTTP-only cookie).
+
+## What is the difference between XSS and CSRF, and how do you prevent each?
+
+- **XSS (cross-site scripting):** an attacker gets **their JavaScript to run on your page** (through unescaped user input, a vulnerable dependency or a bad `innerHTML`). It can steal data, tokens or act as the user. **Prevent:** escape or sanitise output (React escapes by default; avoid `dangerouslySetInnerHTML`), use a **Content-Security-Policy**, keep tokens in **HTTP-only** cookies, and validate input.
+- **CSRF (cross-site request forgery):** a malicious site makes the **user's browser send a request to your site**, and the browser attaches the user's cookies automatically, so the action runs as the user (a hidden form that posts "transfer money"). **Prevent:** **SameSite** cookies (`Lax` or `Strict`), **CSRF tokens** on state-changing requests, check the `Origin` header, and require re-authentication for sensitive actions. APIs that use a bearer token in the `Authorization` header (not cookies) are not exposed in the same way.
+
+Key difference: XSS exploits the **user's trust in the site**; CSRF exploits the **site's trust in the user's browser**. An XSS bug can also defeat CSRF defences, so fix XSS first.
+
+## What happens during an HTTPS (TLS) handshake?
+
+HTTPS is HTTP carried over **TLS**, which gives **encryption**, **integrity** and **server authentication**. A simplified TLS 1.3 handshake:
+
+1. **Client hello:** the client sends the TLS versions and cipher suites it supports and its key-exchange share.
+2. **Server hello:** the server picks the options, sends its own key share and its **certificate** (its public key, signed by a certificate authority).
+3. **The client verifies the certificate:** it is signed by a trusted CA, the **domain name matches**, it has not expired or been revoked.
+4. **Both sides compute the same shared secret** using the key exchange (ephemeral Diffie-Hellman), so a session key is never sent over the wire. This also gives **forward secrecy**: stealing the server's key later cannot decrypt past traffic.
+5. The handshake is confirmed, and from then on all data is encrypted with fast **symmetric** keys.
+
+TLS 1.3 needs about **one round trip** (and resumption can be faster). Asymmetric cryptography is used only to set up trust and the key; symmetric encryption does the heavy lifting.

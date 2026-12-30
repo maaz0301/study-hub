@@ -59,3 +59,42 @@ WHERE id = (
 ## When is a CTE materialised, and does it affect performance?
 
 Since PostgreSQL 12, a non-recursive CTE that is referenced **once** and has no side effects is **inlined** (optimised like a subquery). If it is referenced several times or you write `WITH x AS MATERIALIZED (…)`, it is computed once and stored, acting as an **optimisation fence**. Use `NOT MATERIALIZED` to allow inlining or `MATERIALIZED` to force a single evaluation of an expensive query.
+
+## What is the difference between `ROW_NUMBER()`, `RANK()` and `DENSE_RANK()`?
+
+All three number rows in an ordered window. They differ only when there are **ties**:
+
+- `ROW_NUMBER()`: always unique (1, 2, 3, 4); ties are broken arbitrarily unless you add more `ORDER BY` columns.
+- `RANK()`: tied rows share a rank and the **next rank is skipped** (1, 1, 3).
+- `DENSE_RANK()`: tied rows share a rank and **no ranks are skipped** (1, 1, 2).
+
+```sql
+SELECT name, salary,
+       ROW_NUMBER() OVER (ORDER BY salary DESC) AS row_num,
+       RANK()       OVER (ORDER BY salary DESC) AS rnk,
+       DENSE_RANK() OVER (ORDER BY salary DESC) AS dense_rnk
+FROM emp WHERE dept = 'eng';
+-- A 100 -> 1,1,1    B 100 -> 2,1,1    C 80 -> 3,3,2
+```
+
+Use `DENSE_RANK` for "the Nth highest salary" (so ties do not hide a value), `RANK` for sports-style positions, and `ROW_NUMBER` when you need exactly one row per group (for example "latest row per user").
+
+## How do you get the top N rows per group in SQL?
+
+Number the rows **inside each group** with a window function, then keep the first N:
+
+```sql
+SELECT dept, name, salary
+FROM (
+  SELECT dept, name, salary,
+         ROW_NUMBER() OVER (PARTITION BY dept ORDER BY salary DESC, name) AS rn
+  FROM emp
+) t
+WHERE rn <= 2          -- top 2 earners per department
+ORDER BY dept, rn;
+```
+
+- `PARTITION BY` restarts the numbering for each group; `ORDER BY` decides who ranks first.
+- Use `RANK`/`DENSE_RANK` instead of `ROW_NUMBER` if ties should all be included.
+- In PostgreSQL there is also `DISTINCT ON (dept)` for "one row per group", and a `LATERAL` join with `LIMIT` for "top N per group" when the groups table is small and there is an index.
+- A plain `GROUP BY` cannot do this: it collapses the rows instead of ranking them.
