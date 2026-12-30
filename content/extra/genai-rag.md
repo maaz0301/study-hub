@@ -107,3 +107,16 @@ Run the evaluation in CI for every change to chunking, embeddings, prompts or mo
 6. **Measure it.** Build a **table-specific question set** (lookups, comparisons, totals, "which region had the highest...") with known answers and track **exact-match accuracy** and retrieval recall for it, separate from your general RAG score. Run it in CI whenever the parser, chunking or prompt changes.
 
 The same idea applies to charts and forms: parse by structure, keep the context with the data, and verify the output.
+
+## How would you handle LLM uncertainty when your app serves millions of users?
+
+At that scale a 1% wrong-answer rate means **thousands of wrong answers a day**, so you cannot rely on the model being right. You design the system to **limit, detect and contain** uncertainty:
+
+1. **Shrink what the model can get wrong.** Ground answers in retrieved documents and require citations. Use **structured outputs** and schema validation so a reply is either valid or rejected. Use plain code (not the model) for anything that must be exact: prices, dates, totals, permissions.
+2. **Let it say "I don't know".** Give it an explicit abstain path ("not found in the sources"), and test that it uses it.
+3. **Measure confidence.** Useful signals: whether the retrieved sources actually support the answer (a groundedness check), agreement between several sampled answers (self-consistency), a verifier or LLM-as-judge on risky answers, and token probabilities where your provider exposes them. No single signal is perfect, so combine them.
+4. **Route by risk.** High confidence goes straight out. Low confidence triggers a retry with more context, a stronger model, a safe fallback message, or a **human handoff**. Actions that change money or data need approval.
+5. **Measure all the time.** Keep a fixed eval set that you run before every change, then sample real traffic for review, log every prompt, source and tool call, and alert on shifts in refusal rate, thumbs-down rate and cost.
+6. **Release carefully.** Canary or A/B new prompts and models on a small share of users, with an easy rollback.
+
+The interview answer in one line: *reduce it with grounding and code, detect it with checks and evals, contain it with fallbacks and humans, and never let a low-confidence answer trigger an irreversible action.*
