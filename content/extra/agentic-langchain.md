@@ -76,3 +76,28 @@ Stay with plain LangChain (or no framework) for a **simple chain** or a single R
 - **Other options:** the OpenAI Agents SDK or the Claude Agent SDK for provider-native agents with built-in tool loops; AutoGen or Microsoft Agent Framework for conversational multi-agent setups; or **no framework** for a small single agent.
 
 A strong answer ends with the trade-off: fewer agents and fewer steps are cheaper, faster and easier to debug, so add complexity only where the evaluation shows it helps.
+
+## How do you stop an agent from telling the user "your order is placed" when the tool call actually failed?
+
+This happens when the model writes the **confirmation from its own expectation** instead of from the tool's real result. The fix is to make the success message depend on **verified data**, not on the model's wording.
+
+- **Return explicit results from tools:** `{"ok": false, "error": "timeout"}` or `{"ok": true, "order_id": "ORD-1001"}`. With the Claude API, send failures back as a `tool_result` with `is_error: true`, so the model sees that it failed.
+- **Build critical confirmations in code:** only say "placed" when a real `order_id` exists, and fill the message from that id. Let the model write the friendly wording around verified facts, not the facts themselves.
+- **Timeouts mean "unknown", not "failed" or "success":** check the order status before retrying, and send an **idempotency key** with every write so a retry cannot create a second order.
+- **Retry sensibly** (limited tries, backoff) and **fail honestly** after that: tell the user what happened, offer a retry, or hand off to support.
+- **Add a read-back or verifier step** for high-stakes actions: after `create_order`, call `get_order` and confirm the state before reporting success.
+- **Test it:** add fault-injection cases to your evals (tools that time out, return errors or return empty data) and assert that the final answer never claims success.
+
+```python
+def place_order(api, cart_id):
+    try:
+        res = api.create({}, idempotency_key=cart_id)       # safe to retry: same key, same order
+    except Exception as e:
+        return {"ok": False, "error": str(e)}
+    return {"ok": True, "order_id": res["id"]}
+
+def reply(result):
+    if result["ok"]:
+        return f"Your order {result['order_id']} is placed."          # built from verified data
+    return "I could not place your order. Retry or contact support?"  # no claim about charges unless verified
+```

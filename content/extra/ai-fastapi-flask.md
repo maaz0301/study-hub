@@ -241,3 +241,75 @@ def dedupe(seq):
 ```
 
 For **unhashable** items such as dicts, dedupe by a key: keep a `seen` set of `item["id"]`. Don't use `list(set(items))`: it loses the order. A nested `if x not in out` loop keeps order but is O(n²). Mention that `set` membership checks are O(1) on average.
+
+## How do recommendation systems and search ranking work, and how do you evaluate them?
+
+Most large systems use **two stages**, because scoring every item for every user is too slow:
+
+1. **Candidate generation (retrieval):** quickly narrow millions of items to a few hundred. Methods: collaborative filtering ("people like you liked this"), content-based matching, embeddings with nearest-neighbour search (for example a **two-tower model**, one network for users and one for items), plus popular and new items.
+2. **Ranking:** a model scores those candidates with richer features (user history, item details, context such as time and location) and predicts something like click or order probability. Gradient-boosted trees and neural **learning-to-rank** models are common.
+3. **Re-ranking:** apply business rules (availability, diversity, no duplicates, promotions) before showing the list.
+
+**Hard parts:** **cold start** (new users and items have no history, so fall back to popularity, content and location), **position bias** (top items get clicked just for being on top), **feedback loops** (you only learn from what you showed), and **data leakage** (split train and test **by time**, not randomly).
+
+**Evaluating:**
+- **Offline:** Precision@K, Recall@K, MRR and **nDCG@K**, which rewards putting the most relevant items first. For one list with relevance `[3, 2, 0, 1, 0]`, nDCG@5 is about 0.99; the same items in the order `[0, 1, 0, 2, 3]` score about 0.49.
+- **Online:** an A/B test on click-through, conversion, order value and retention. Offline metrics only tell you whether a model is worth testing.
+
+## How do you build a fraud detection model, and why is accuracy a bad metric for it?
+
+Fraud is **rare** (often well under 1% of events), so accuracy misleads: with 50 frauds in 10,000 transactions, a model that always says "not fraud" is **99.5% accurate** and catches nothing. Use **precision** (of the cases flagged, how many are fraud), **recall** (of all fraud, how many we caught) and **PR-AUC**. For example, 30 caught, 20 missed and 60 false alarms gives precision 0.33 and recall 0.60.
+
+**How to build it:**
+- **Features:** velocity (counts and amounts in the last minutes or hours), device and location changes, account age, mismatches (billing vs delivery), and graph features (shared devices or cards across accounts).
+- **Imbalance:** class weights, careful resampling (on training data only), or anomaly detection when labels are scarce.
+- **Labels arrive late** (chargebacks can take weeks), so validate **by time** and expect the newest data to be under-labelled.
+- **The threshold is a business decision:** weigh the cost of missed fraud against the cost of blocking a good customer. Use tiers: allow, step-up check (OTP), manual review, block.
+- **Combine rules and a model:** rules for known patterns and hard limits, the model for subtle ones, with a human review queue and explanations.
+- **Fraudsters adapt**, so monitor for drift and retrain often. Keep latency low because the check runs inside checkout.
+
+## How would you predict delivery time (ETA), and which metrics would you use?
+
+ETA is a **regression** problem: predict minutes from order to delivery.
+
+- **Features:** distance and route, the restaurant's recent **preparation time**, order size, rider availability and distance to the restaurant, time of day, weather and traffic, and the live load on the kitchen and the area.
+- **Models:** start with a simple baseline (average by area and hour), then gradient-boosted trees. Predict a **range** with quantile models ("30 to 40 minutes") because a single number hides the uncertainty.
+- **Metrics:** **MAE** (average error in minutes, easy to explain), **RMSE** (punishes big misses more), **MAPE** (percentage), the **90th-percentile error**, **bias** (are we predicting too early or too late on average?) and **how often the order arrives more than 5 minutes late**. Lateness hurts more than earliness, so you may want asymmetric loss or a small safety buffer.
+- **Example:** for ten orders with actual times `[30, 25, 40, 35, 50, 28, 45, 33, 38, 60]` and predictions `[32, 24, 35, 36, 40, 30, 44, 31, 39, 45]`: MAE 4.0, RMSE 6.0, MAPE 8.9%, bias -2.8 (we predict too early on average), 90th-percentile error 10 and 20% of orders more than 5 minutes late. The average looks fine, but the long, late orders are the problem.
+- **Check by segment** (city, hour, weather), because a good overall number can hide a bad area.
+
+## How do you deploy, monitor and A/B test a machine learning model in production?
+
+**Deploy:** choose the mode (batch scoring for offline jobs, an online API for real-time). Package the model and its code in a container, version it in a **model registry**, and keep **the same feature code** in training and serving, because differences between them (**training-serving skew**) silently hurt accuracy.
+
+**Release safely:** run the new model in **shadow mode** (it predicts but nothing uses the result), then a **canary** to a small share, then an **A/B test**, with a one-step rollback.
+
+**A/B test the model properly:**
+- Randomise by **user** (not by request) so people do not see both versions.
+- Pick one **primary metric** and some **guardrails** (latency, cancellations, complaints) before you start.
+- Work out the **sample size** you need in advance, run for whole weeks (to cover weekday and weekend patterns) and do not stop the test the moment it looks good ("peeking").
+- Check for **sample-ratio mismatch** (the traffic split should match what you intended).
+
+**Monitor four layers:** system health (latency, errors), **data** (missing values, schema changes, **drift** in feature distributions), **model** (prediction distribution, and real accuracy once true labels arrive) and **business** KPIs. Alert on all four and set a retraining trigger.
+
+## How would you design a real-time delivery-time (ETA) prediction system end to end?
+
+State the requirements first: prediction on every order and every status change, a response in tens of milliseconds, high availability, and accuracy that you can prove.
+
+```text
+events (orders, rider GPS, kitchen status)
+   -> message queue (Kafka)
+   -> stream processing: live features (rider distance, kitchen load, area demand)
+   -> feature store: online store for serving, offline store for training (same definitions)
+   -> model service (low-latency API, cached model, timeouts)
+   -> ETA shown to user, and prediction + features logged
+   -> later: actual delivery time joined to the log -> training data and metrics
+```
+
+**Key design points:**
+- **One feature definition** for training and serving, through a feature store, to avoid skew.
+- **A fallback** (a simple rule or area average) if the model or a feature is slow or missing, so the app always shows something.
+- **Log every prediction with its features** and join it with the real delivery time. That log is your future training data and your accuracy report.
+- **Retrain on a schedule** or when drift alerts fire, and release through shadow, canary and A/B as above.
+- **Monitor** data quality, prediction error by city and hour, latency and the business impact (late deliveries, cancellations, support tickets).
+- **Scale:** stateless model servers behind a load balancer, batch or cache what does not change per request, and partition streams by area.

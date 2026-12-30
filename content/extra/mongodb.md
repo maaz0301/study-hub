@@ -43,3 +43,24 @@ Regular operators (`$gt`, `$in`) are fastest and use indexes. **`$expr`** lets y
 ## MongoDB or PostgreSQL with JSONB: how do you choose?
 
 Pick **PostgreSQL** when data is relational, you need strong **multi-table transactions, joins and constraints**, rich SQL analytics, or you want one database for everything (JSONB covers flexible fields). Pick **MongoDB** when documents are the natural unit, schemas change often, you need easy **horizontal sharding**, or workloads are read/write heavy on nested data. Team skills, tooling and operational maturity matter as much as features.
+
+## How would you design a database that scales to millions of users around the world?
+
+Start with **requirements**, not a product name: read/write ratio, query patterns, consistency needs, data size and growth, and where users are. Then explain the mechanics.
+
+**How a sharded MongoDB cluster is laid out:**
+- The **driver** in your app handles connection pooling, retries and BSON.
+- Requests go to **`mongos`** query routers, which decide which shard holds the data.
+- **Config servers** (a replica set) store the metadata: which chunk of data lives on which shard.
+- Each **shard is a replica set**: a primary handles writes, and secondaries replicate and can serve reads.
+- The **balancer** moves chunks between shards in the background to keep data even.
+
+**What decides whether it scales:**
+1. **The shard key.** Pick a high-cardinality key that spreads writes and matches your common query filters, often compound (for example `tenantId + _id`) or hashed. A monotonically increasing key (timestamp, ObjectId) makes one **hot shard**; a key your queries do not use causes **scatter-gather** across every shard.
+2. **Replication and consistency.** Use `w: "majority"` for important writes. Reading from secondaries scales reads but can return slightly **stale** data (replication lag), so choose the read preference per feature.
+3. **Geography.** **Zone sharding** pins data to regions (low latency, data-residency rules), and a `nearest` read preference serves reads from the closest member.
+4. **Around the database.** Indexes that match queries, a cache such as Redis for hot reads, and a queue for spiky writes.
+
+**When not to pick it:** heavy joins and strict multi-entity transactions fit a relational database better. MongoDB has multi-document transactions, but they cost more, especially across shards.
+
+A strong one-line answer: *"I'd shard with a carefully chosen key to avoid hotspots, replicate for availability, and pick read preferences knowing the consistency trade-off."*
