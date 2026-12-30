@@ -216,3 +216,43 @@ Rule of thumb: start with the most managed option that fits (Lambda or Fargate),
 ## How do you reduce an AWS bill?
 
 Find the spend first (**Cost Explorer**, cost allocation **tags**, **Budgets** alerts). Then: **right-size** instances using real utilisation, delete idle resources (unattached EBS volumes, old snapshots, unused load balancers and Elastic IPs), use **Savings Plans / Reserved Instances** for steady load and **Spot** for fault-tolerant work, add **S3 lifecycle rules** and Intelligent-Tiering, scale in off hours, use **VPC endpoints** and CloudFront to cut NAT and data-transfer costs, and prefer managed or serverless services where idle time is high.
+
+## What is Terraform state, and how do plan and apply work?
+
+**Terraform** describes infrastructure in code (infrastructure as code). Its **state** is a file that records **which real resources it created and their current settings**, so it can work out what to change.
+
+- `terraform plan`: compares your code, the state and the real world, and shows a **preview** of what would be created, changed or destroyed. Nothing changes yet.
+- `terraform apply`: carries out the plan (after approval).
+- `terraform destroy`: removes what it manages.
+
+Good practice:
+- Keep state in a **remote backend** (for example cloud object storage) with **locking**, so two people cannot apply at once, and the whole team shares one truth. Do not commit state to git: it can contain **secrets**.
+- Never edit state by hand; use commands like `terraform import` (adopt an existing resource) and `terraform state mv`.
+- Run `plan` in CI on every pull request and require review before `apply`.
+- **Drift** (someone changed a resource in the console) shows up in `plan`; fix it by re-applying or by updating the code.
+- Split big setups into **modules** and separate environments (dev, prod) into separate states.
+
+## Git merge vs rebase: what is the difference and when do you use each?
+
+Both bring changes from one branch into another.
+
+- **Merge** creates a **merge commit** that joins the two histories. History stays exactly as it happened (safe, but can look busy).
+- **Rebase** **replays your commits on top of** the target branch, producing a straight, linear history. It **rewrites commits** (new IDs).
+
+**Golden rule: never rebase commits that others have already pulled** (shared branches such as `main`), because rewriting history forces everyone else to untangle it.
+
+Common practice:
+- Rebase your **own local feature branch** onto `main` to keep it up to date and tidy (`git rebase main`, and `git rebase -i` to squash fixups).
+- **Merge** (or squash-merge) the pull request into `main`.
+- If a rebase goes wrong, `git rebase --abort`, or recover with `git reflog`.
+
+## How do you undo mistakes in Git: restore, reset, revert and reflog?
+
+- **Discard changes in a file:** `git restore <file>` (working tree) or `git restore --staged <file>` (unstage).
+- **Undo the last commit but keep the work:** `git reset --soft HEAD~1` (changes stay staged) or `--mixed` (default; changes stay unstaged). `--hard` also **deletes the changes**, so use it carefully.
+- **Undo a commit that is already pushed:** `git revert <commit>` makes a **new commit that cancels it**, so history is not rewritten. This is the safe choice on shared branches.
+- **Fix the last commit message or add a forgotten file:** `git commit --amend` (only before pushing).
+- **"I lost a commit!":** `git reflog` lists where `HEAD` has been, including "deleted" commits; `git reset --hard <sha>` or `git branch rescue <sha>` brings it back.
+- **Move work to the right branch:** `git stash`, or `git cherry-pick <sha>`.
+
+Rule: **reset/rewrite for private history, revert for shared history.**

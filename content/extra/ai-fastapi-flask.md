@@ -313,3 +313,157 @@ events (orders, rider GPS, kitchen status)
 - **Retrain on a schedule** or when drift alerts fire, and release through shadow, canary and A/B as above.
 - **Monitor** data quality, prediction error by city and hour, latency and the business impact (late deliveries, cancellations, support tickets).
 - **Scale:** stateless model servers behind a load balancer, batch or cache what does not change per request, and partition streams by area.
+
+## What is the bias-variance trade-off, and how do you fix underfitting and overfitting?
+
+- **Bias** is error from a model that is **too simple** to capture the pattern (underfitting): it is poor on both training and test data.
+- **Variance** is error from a model that is **too sensitive** to the training data (overfitting): excellent on training data, much worse on new data.
+
+You cannot minimise both at once: a more flexible model lowers bias but raises variance.
+
+| Symptom | Diagnosis | Fixes |
+|---|---|---|
+| Train error high, test error high | underfitting (high bias) | richer features, a more flexible model, less regularisation, train longer |
+| Train error low, test error high | overfitting (high variance) | more data, simpler model, regularisation, early stopping, dropout, fewer features, cross-validation |
+
+Compare **training and validation scores** (a learning curve) to see which one you have before choosing a fix.
+
+## What is cross-validation, and when would you not use plain k-fold?
+
+**K-fold cross-validation** splits the data into `k` parts. You train on `k-1` parts, validate on the remaining one, rotate `k` times and average the scores. It gives a more reliable estimate than one train/test split, especially on small data, and it is the safe way to **tune hyperparameters** without touching the final test set.
+
+Use a different split when plain k-fold would **leak** information:
+- **Time series:** use a forward-chaining split (train on the past, validate on the future). Shuffling lets the model see the future.
+- **Imbalanced classes:** use **stratified** k-fold so every fold keeps the class ratio.
+- **Grouped data** (several rows per user or patient): use **group k-fold** so one person is never in both train and validation.
+
+Keep a final **test set** untouched until the very end.
+
+## What is regularisation? How do L1 and L2 differ?
+
+**Regularisation** adds a penalty for large weights to the training loss, which discourages a model from fitting noise (it reduces overfitting).
+
+- **L2 (ridge):** penalty on the **squared** weights. It shrinks all weights smoothly toward zero but rarely makes them exactly zero. Good default, handles correlated features.
+- **L1 (lasso):** penalty on the **absolute** weights. It pushes some weights to **exactly zero**, so it acts as **feature selection** and gives sparse models.
+- **Elastic net:** a mix of both.
+
+A strength setting (often `alpha` or `lambda`) controls the penalty; tune it by cross-validation. Other forms of regularisation: **dropout** and **early stopping** in neural networks, tree depth limits and minimum leaf size in trees. Scale your features first, because the penalty treats all weights alike.
+
+## What are a confusion matrix, precision, recall, F1 and ROC-AUC?
+
+A **confusion matrix** counts predictions against the truth: **TP** (true positives), **FP** (false alarms), **FN** (missed cases), **TN** (true negatives).
+
+- **Accuracy** = (TP + TN) / everything. Misleading when classes are imbalanced.
+- **Precision** = TP / (TP + FP): when we say "positive", how often are we right?
+- **Recall** = TP / (TP + FN): of all real positives, how many did we find?
+- **F1** = the harmonic mean of precision and recall (low if either is low).
+- **ROC-AUC:** how well the model **ranks** positives above negatives across all thresholds. On very imbalanced data, **PR-AUC** is more informative.
+
+```python
+tp, fp, fn, tn = 40, 10, 20, 930
+precision = tp / (tp + fp)                         # 0.80
+recall = tp / (tp + fn)                            # 0.67
+f1 = 2 * precision * recall / (precision + recall) # 0.73
+accuracy = (tp + tn) / (tp + fp + fn + tn)         # 0.97  (looks great, hides the 20 misses)
+```
+
+Choose the metric by the **cost of each mistake**: a cancer screen wants high recall; a spam filter that deletes mail wants high precision.
+
+## What is the GIL in Python, and how does it affect threads, processes and asyncio?
+
+The **Global Interpreter Lock (GIL)** lets only **one thread run Python bytecode at a time** in a standard CPython process. So:
+
+- **Threads** do **not** speed up **CPU-heavy** Python code (they take turns), but they work well for **I/O-bound** work (network calls, files), because a waiting thread releases the lock.
+- **Processes** (`multiprocessing`, `ProcessPoolExecutor`) each have their own interpreter and GIL, so they give real parallelism for CPU-bound work, at the cost of memory and passing data between processes.
+- **asyncio** runs many tasks on **one thread** and switches when they `await`. It is excellent for thousands of network calls (like LLM requests), and useless for CPU-bound work, which blocks the loop.
+- **Native libraries** (NumPy, many ML libraries) release the GIL inside their C code, so they can use several cores.
+
+Rule of thumb: **I/O-bound → asyncio or threads; CPU-bound → processes or native libraries.** Newer Python versions have an experimental free-threaded build, so check the version you run.
+
+## What are generators and `yield`, and why use them?
+
+A **generator** is a function that uses `yield` to produce values **one at a time**, pausing between them and keeping its local state. It is **lazy**: it computes the next value only when asked, so it uses almost no memory however long the sequence is.
+
+```python
+import sys
+big_list = [i * i for i in range(1_000_000)]   # builds a million numbers in memory
+gen = (i * i for i in range(1_000_000))        # generator expression: almost no memory
+print(sys.getsizeof(big_list) > 1_000_000, sys.getsizeof(gen) < 1000)   # True True
+
+def read_in_batches(items, n):                 # useful for embedding or API batches
+    batch = []
+    for x in items:
+        batch.append(x)
+        if len(batch) == n:
+            yield batch
+            batch = []
+    if batch:
+        yield batch
+
+print(list(read_in_batches(range(7), 3)))      # [[0, 1, 2], [3, 4, 5], [6]]
+```
+
+Use them for large files, streaming responses, data pipelines and batching. A generator can be consumed **only once**; if you need to loop twice, make a list or create a new generator.
+
+## What is the mutable default argument pitfall in Python?
+
+Default values are created **once**, when the function is defined, not on every call. A mutable default (a list or dict) is therefore **shared between calls**.
+
+```python
+def add_bad(x, bucket=[]):
+    bucket.append(x)
+    return bucket
+
+print(add_bad(1), add_bad(2))     # [1, 2] [1, 2]   same list reused
+
+def add_good(x, bucket=None):
+    if bucket is None:
+        bucket = []
+    bucket.append(x)
+    return bucket
+
+print(add_good(1), add_good(2))   # [1] [2]
+```
+
+Use `None` as the default and create the new list or dict inside the function. The same trap exists for dataclass fields (use `field(default_factory=list)`).
+
+## What is a context manager (`with`) in Python, and how do you write one?
+
+A **context manager** guarantees that **setup and cleanup** happen, even if an exception is raised. `with open(...)` closes the file, a lock is released, a database transaction is committed or rolled back.
+
+Under the hood an object has `__enter__` and `__exit__`. The easy way to write one is a generator with `contextlib.contextmanager`: code before `yield` is setup, code after it (in `finally`) is cleanup.
+
+```python
+import contextlib
+
+@contextlib.contextmanager
+def opened(name, log):
+    log.append(f"open {name}")
+    try:
+        yield name
+    finally:
+        log.append(f"close {name}")
+
+log = []
+try:
+    with opened("db", log):
+        raise ValueError("boom")
+except ValueError:
+    pass
+print(log)   # ['open db', 'close db']   cleanup ran even though it failed
+```
+
+## How do you handle missing values and categorical features before training a model?
+
+**Missing values**
+- First find out **why** they are missing (random, or meaningful?).
+- Options: drop rows or columns (only if few), **impute** with the median (numbers) or most frequent value (categories), or add a **"was missing" flag column** so the model can use the fact. Some tree models handle missing values natively.
+- **Fit the imputer on the training data only**, then apply it to validation and test data. Otherwise information leaks from the test set.
+
+**Categorical features**
+- **One-hot encoding** for few categories with no order (colour, city).
+- **Ordinal encoding** when there is a real order (small, medium, large).
+- **Target or frequency encoding** or learned **embeddings** for high-cardinality columns (user ID, zip code), with care to avoid leakage (compute inside cross-validation folds).
+- Handle **unseen categories** at prediction time (map them to an "other" bucket).
+
+Put these steps in a single **pipeline** (for example scikit-learn's `Pipeline` and `ColumnTransformer`) so the exact same transformations run in training and in production.

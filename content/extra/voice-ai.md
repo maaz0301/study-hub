@@ -43,3 +43,23 @@ Tell callers they are talking to an **AI**, get **consent for recording** (laws 
 ## How does a speech-to-speech model change the architecture?
 
 A speech-to-speech model (such as a realtime API) takes **audio in and produces audio out** directly, so you skip separate STT/TTS stages and can get lower latency, natural interruptions, and emotion/tone. The trade-offs: less control and visibility (no clean transcript to validate), harder to swap components, higher cost, and tool calls and guardrails must be handled through the model's own function-calling interface. Many teams use a cascade for control and speech-to-speech for the most natural feel.
+
+## What is the latency budget of a voice agent, and how do you reduce it?
+
+What the caller feels is the time from **when they stop speaking** to **when they hear the first sound of the reply**. People notice gaps above about a second, so the whole chain has to be fast.
+
+The chain and where time goes (illustrative figures, they vary by provider and region):
+- **End-of-turn detection:** waiting to be sure the caller finished (a few hundred ms).
+- **Speech-to-text** (the final transcript).
+- **LLM time to first token** (often the biggest part).
+- **Text-to-speech time to first audio.**
+- **Network and telephony** hops.
+
+How to cut it:
+1. **Stream everything:** streaming STT, streaming LLM tokens into streaming TTS, so speech starts before the full answer exists.
+2. **Start speaking on the first sentence;** keep the first reply short ("Sure, let me check that").
+3. **Use a smaller, faster model** for the voice turn, and keep the prompt short (cache the stable prefix).
+4. **Run the services close to each other and to the caller** (same region), and reuse open connections.
+5. **Tune turn detection** so it is quick but does not cut people off.
+6. **Hide tool-call time** with a filler phrase, and run slow lookups in parallel.
+7. **Measure percentiles (p50, p95)** per stage on real calls, not just averages.

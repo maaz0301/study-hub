@@ -46,3 +46,24 @@ Choose **Redis Streams** when you already run Redis, volume is moderate, you wan
 ## How do you monitor a Redis-based queue?
 
 Track **queue length** (`LLEN`, `XLEN`), **pending entries** (`XPENDING`), **oldest pending age**, consumer lag, processing time and failure counts, plus Redis health (memory, `evicted_keys`, connected clients, replication lag, slow log). Alert when the backlog or oldest message age keeps growing and when memory nears `maxmemory` (an eviction policy that removes queue keys would silently lose jobs, so use `noeviction` for queue instances).
+
+## What are the main caching strategies: cache-aside, read-through, write-through and write-behind?
+
+- **Cache-aside (lazy loading):** the app asks the cache first; on a **miss** it reads the database, **stores the result in the cache** and returns it. Writes go to the database and **delete or update** the cached key. Simple and the most common; only data that is actually requested gets cached.
+- **Read-through:** like cache-aside, but the **cache layer itself** loads from the database on a miss, so application code only talks to the cache.
+- **Write-through:** every write goes to the cache **and** the database together. The cache is always fresh, but writes are slower.
+- **Write-behind (write-back):** the write goes to the cache first, and the database is updated **later in the background**. Very fast writes, but data can be **lost** if the cache fails before it is saved.
+
+Whichever you choose, decide how entries **expire** (a TTL, plus explicit invalidation on updates), because "there are only two hard things: cache invalidation and naming things". Always set a TTL so stale entries cannot live forever, and use sensible key names that include a version or tenant.
+
+## What is a cache stampede, and how do you prevent it?
+
+A **cache stampede** (thundering herd) happens when a **popular key expires** and many requests miss at the same moment. They all hit the database together to rebuild the same value, which can overload it.
+
+Prevention:
+- **Request coalescing / locking:** only one request rebuilds the value (for example `SET lock:key 1 NX EX 10`); the others wait briefly or serve the old value.
+- **Serve stale while refreshing:** keep a slightly older copy and refresh it in the background.
+- **Jitter the TTL:** add random seconds to expiry times so many keys do not expire together.
+- **Refresh early** for very hot keys (before they expire), or pre-warm the cache after a deploy.
+- **Negative caching:** cache "not found" for a short time, so missing keys do not hit the database again and again.
+- **Protect the database** with rate limits and a circuit breaker.
